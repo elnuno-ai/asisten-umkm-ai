@@ -71,15 +71,23 @@
     }).then(function (response) {
       return response.text().then(function (text) {
         var data = {};
+        var validJson = true;
         if (text) {
           try {
             data = JSON.parse(text);
           } catch (e) {
+            validJson = false;
             data = { ok: false, error: 'Respons server tidak valid.' };
           }
         }
         if (!response.ok || data.ok === false) {
-          var apiError = new Error(data.error || 'Permintaan gagal (' + response.status + ').');
+          var message = data.error || 'Permintaan gagal (' + response.status + ').';
+          if (response.status === 405 && (!data.error || !validJson)) {
+            message = 'Permintaan gagal (405). Pastikan aplikasi dibuka lewat server PHP XAMPP (http://localhost/bisnisasisten/), bukan hosting statis/Live Server.';
+          } else if (!validJson || (!response.ok && !data.error)) {
+            message = 'Permintaan gagal (' + response.status + '). Server tidak mengembalikan respons API. Pastikan aplikasi dibuka lewat server PHP XAMPP, bukan hosting statis.';
+          }
+          var apiError = new Error(message);
           apiError.status = response.status;
           apiError.code = data.code || '';
           throw apiError;
