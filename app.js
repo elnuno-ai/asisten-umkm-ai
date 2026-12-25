@@ -9,21 +9,1128 @@
         copiedPromptIdx: null,
         caraPakaiOpen: true,
 
-        // KODE AKTIVASI RAHASIA KAMU (Bisa kamu ganti sendiri)
-        SECRET_KEY: 'UMKM2026',
+        // Landing Home
+        faqOpen: 0,
+        landingFaqs: [
+          {
+            q: 'Apakah cocok untuk yang baru punya ide?',
+            a: 'Sangat cocok! Di Fase 1 (Validasi & Fondasi), kamu langsung dipandu melakukan riset pasar, menyusun daftar aksi 7 hari pertama, hingga menghitung HPP agar produkmu siap jual tanpa risiko rugi.'
+          },
+          {
+            q: 'Apakah perlu bayar langganan bulanan?',
+            a: 'Tidak. Paket Gratis bisa dipakai selamanya dengan Rp 0. Paket Premium cukup sekali bayar Rp 59.000 (harga promo dari Rp 99.000) untuk akses selamanya tanpa biaya bulanan.'
+          },
+          {
+            q: 'Kenapa perlu verifikasi email?',
+            a: 'Verifikasi email memastikan akun milikmu aktif dan melindungi akses ke Prompt Bab 1-5, Bonus & Tools, serta Member Area. Setelah mendaftar, buka link verifikasi yang dikirim ke email kamu (pada mode lokal, link tertulis di api/mail.log).'
+          },
+          {
+            q: 'Bagaimana cara pakai prompt-nya?',
+            a: 'Isi Profil Bisnis sekali, pilih bab atau kebutuhan, lalu klik Salin Prompt. Khusus pengguna Premium, kamu juga bisa langsung klik Tanya AI (Gemini) dan melihat hasilnya di dalam aplikasi tanpa keluar.'
+          },
+          {
+            q: 'Apakah bisa dapat komisi dari afiliasi?',
+            a: 'Bisa! Setiap member terverifikasi mendapatkan akses ke Program Afiliasi Member lengkap dengan link referral khusus untuk dibagikan ke sesama pelaku UMKM.'
+          }
+        ],
+
+        // Profil bisnis (localStorage auto-fill)
+        showProfileModal: false,
+        profileSavedToast: false,
+        businessProfile: {
+          namaBisnis: '',
+          jenisUsaha: '',
+          lokasi: '',
+          targetPembeli: '',
+          produkUtama: '',
+          toneKomunikasi: ''
+        },
+        toneOptions: [
+          'Ramah & Hangat',
+          'Profesional & Formal',
+          'Santai & Akrab',
+          'Energik & Persuasif',
+          'Elegan & Premium'
+        ],
+        profileFieldMap: {
+          namaBisnis: ['namaBisnis', 'namaBrand'],
+          jenisUsaha: ['jenisUsaha', 'kategori', 'niche'],
+          lokasi: ['lokasi', 'area'],
+          targetPembeli: ['target', 'targetPembeli', 'targetAudience', 'pelanggan'],
+          produkUtama: ['produk', 'produkUnggulan'],
+          toneKomunikasi: ['toneKomunikasi']
+        },
+
+        // Diagnosis awal (wizard 5 pertanyaan)
+        showDiagnosisModal: false,
+        diagnosisStep: 0,
+        diagnosisAnswers: [null, null, null, null, null],
+        diagnosisResult: null,
+        currentPhase: null,
+        diagnosisQuestions: [
+          {
+            q: 'Kondisi usaha saat ini?',
+            options: [
+              { label: 'Baru ide / belum mulai', score: 0 },
+              { label: 'Sudah jalan tapi sepi', score: 1 },
+              { label: 'Ramai tapi operasional berantakan', score: 2 },
+              { label: 'Siap buka cabang atau delegasi penuh', score: 3 }
+            ]
+          },
+          {
+            q: 'Apakah HPP & harga jual sudah dihitung rapi?',
+            options: [
+              { label: 'Belum', score: 0 },
+              { label: 'Perkiraan saja', score: 1 },
+              { label: 'Sudah pasti & margin sehat', score: 2 }
+            ]
+          },
+          {
+            q: 'Bagaimana pencatatan keuangan saat ini?',
+            options: [
+              { label: 'Tidak ada', score: 0 },
+              { label: 'Campur uang pribadi', score: 1 },
+              { label: 'Terpisah tapi manual', score: 2 },
+              { label: 'Sudah rutin dievaluasi', score: 3 }
+            ]
+          },
+          {
+            q: 'Siapa yang mengerjakan operasional harian?',
+            options: [
+              { label: 'Sendiri semua', score: 0 },
+              { label: 'Dibantu keluarga/part-time', score: 1 },
+              { label: 'Ada staf dengan SOP jelas', score: 2 }
+            ]
+          },
+          {
+            q: 'Bagaimana kondisi promosi & pelanggan?',
+            options: [
+              { label: 'Belum ada channel', score: 0 },
+              { label: 'Posting tidak rutin', score: 1 },
+              { label: 'Pelanggan tetap & review Google aktif', score: 2 }
+            ]
+          }
+        ],
+
+        // Roadmap 4 fase
+        completedSteps: [],
+        roadmapPhases: [
+          {
+            id: 1,
+            title: 'Validasi & Fondasi',
+            focus: 'Fokus: Memastikan produk laku, harga tidak rugi, dan alur pesan rapi.',
+            priorities: [
+              'Riset pasar untuk memastikan target pembeli dan pesaing lokal jelas.',
+              'Hitung HPP dan tetapkan harga jual dengan margin sehat.',
+              'Rapikan alur pemesanan dan template respons WhatsApp.'
+            ],
+            steps: [
+              { id: 'p1-bab1', label: 'Bab 1: Riset Pasar', type: 'bab', index: 0 },
+              { id: 'p1-bab2', label: 'Bab 2: Needs & Wants', type: 'bab', index: 1 },
+              { id: 'p1-checklist7', label: 'Checklist Aksi 7 Hari', type: 'bonus', index: 3 },
+              { id: 'p1-hpp', label: 'Kalkulator HPP', type: 'bonus', index: 0 },
+              { id: 'p1-wacs', label: 'Prompt WA Customer Service', type: 'bonus', index: 1 }
+            ]
+          },
+          {
+            id: 2,
+            title: 'Arus Kas & Traksi',
+            focus: 'Fokus: Mendatangkan pembeli rutin dan memisahkan uang usaha.',
+            priorities: [
+              'Pisahkan pencatatan keuangan usaha dari uang pribadi.',
+              'Bangun channel promosi rutin dan pesan marketing yang tepat sasaran.',
+              'Rapikan profil Google Business serta foto produk untuk menarik pembeli.'
+            ],
+            steps: [
+              { id: 'p2-bab3', label: 'Bab 3: Keunggulan Kompetitif', type: 'bab', index: 2 },
+              { id: 'p2-bab4', label: 'Bab 4: Marketing', type: 'bab', index: 3 },
+              { id: 'p2-keuangan', label: 'Pencatatan Keuangan', type: 'premium', index: 7 },
+              { id: 'p2-gbp', label: 'Audit Google Business Profile', type: 'premium', index: 0 },
+              { id: 'p2-content', label: 'Content Plan 30 Hari', type: 'premium', index: 3 },
+              { id: 'p2-foto', label: 'Foto Produk Profesional', type: 'premium', index: 1 }
+            ]
+          },
+          {
+            id: 3,
+            title: 'Sistemisasi & Delegasi',
+            focus: 'Fokus: Bisnis mulai jalan tanpa harus semua dikerjakan pemilik.',
+            priorities: [
+              'Buat alur customer experience dan follow-up pelanggan yang konsisten.',
+              'Jalankan promosi WhatsApp dan jadwal konten media sosial rutin.',
+              'Dokumentasikan SOP harian agar operasional tidak bergantung pada pemilik.'
+            ],
+            steps: [
+              { id: 'p3-bab5', label: 'Bab 5: Customer Experience', type: 'bab', index: 4 },
+              { id: 'p3-wamarketing', label: 'Prompt WA Marketing', type: 'bonus', index: 2 },
+              { id: 'p3-growth', label: 'Growth Medsos 30 Hari', type: 'premium', index: 4 },
+              { id: 'p3-sop', label: 'Generator SOP Harian & Evaluasi Mingguan', type: 'coming', desc: 'Segera hadir' }
+            ]
+          },
+          {
+            id: 4,
+            title: 'Scale-Up & Mandiri',
+            focus: 'Fokus: Melipatgandakan omzet, retensi, dan ekspansi.',
+            priorities: [
+              'Rencanakan launching produk baru dengan target dan timeline jelas.',
+              'Standarkan desain brand dan material promosi.',
+              'Siapkan target omzet harian dan pembagian KPI tim.'
+            ],
+            steps: [
+              { id: 'p4-event', label: 'Event Launching Produk', type: 'premium', index: 2 },
+              { id: 'p4-canva', label: 'Template Desain Canva', type: 'premium', index: 8 },
+              { id: 'p4-bep', label: 'Kalkulator BEP & Target Omzet Harian', type: 'coming', desc: 'Segera hadir' },
+              { id: 'p4-jobdesc', label: 'Jobdesc & KPI Tim', type: 'coming', desc: 'Segera hadir' }
+            ]
+          }
+        ],
+
+        // Akun member, pembayaran, afiliasi
+        authModalTab: 'member',
+        authMode: 'login',
+        memberSubTab: 'summary',
+        loginForm: { email: '', password: '' },
+        registerForm: { name: '', email: '', password: '' },
+        memberUser: null,
+        authLoading: false,
+        authError: '',
+        authNotice: '',
+        licenseError: '',
+        licenseNotice: '',
+        pendingTarget: null,
+        emailVerifiedToast: false,
+        pendingUrlVerified: false,
+        pendingUrlVerifyError: false,
+        showResetModal: false,
+        resetMode: 'request',
+        resetEmail: '',
+        resetToken: '',
+        resetPassword: '',
+        resetPasswordConfirm: '',
+        resetLoading: false,
+        resetError: '',
+        resetNotice: '',
+        stateLoading: false,
+        stateError: '',
+        profileSaving: false,
+        profileError: '',
+        aiProviders: [{ id: 'gemini', label: 'Gemini', model: '', configured: false }],
+        aiProvider: 'gemini',
+        aiOutputs: {},
+        aiErrors: {},
+        aiLoadingKey: null,
+        copiedAiKey: null,
+        affiliateRef: '',
+        copiedAffiliate: false,
+        affiliateStats: { clicks: 0, signups: 0, premiumReferrals: 0, commission: 0 },
 
         initApp() {
-          // Cek apakah browser sudah mengingat status pembayaran
-          if (localStorage.getItem('umkm_ai_premium') === 'true') {
-            this.isPremium = true;
+          if (window.AuthConfig) {
+            this.affiliateRef = window.AuthConfig.captureAffiliateRef();
+            const auth = window.AuthConfig.checkAuthStatus();
+            if (auth.authenticated) {
+              this.memberUser = auth.user;
+              this.isPremium = auth.user.plan === 'premium';
+            }
+            window.AuthConfig.trackRefIfNeeded();
           }
-          // Cara Pakai: collapsed jika sudah pernah onboarded
           if (localStorage.getItem('umkm_onboarded') === 'true') {
             this.caraPakaiOpen = false;
+          }
+          this.loadBusinessProfile();
+          this.loadDiagnosis();
+          this.loadRoadmapProgress();
+          this.applyBusinessProfile();
+          this.handleUrlParams();
+          this.bootstrapAccount();
+        },
+
+        handleUrlParams() {
+          try {
+            const params = new URLSearchParams(window.location.search);
+            this.pendingUrlVerified = params.get('verified') === '1';
+            this.pendingUrlVerifyError = params.get('verify_error') === '1';
+            const resetToken = (params.get('reset_password') || '').trim();
+            if (resetToken) {
+              this.resetMode = 'set';
+              this.resetToken = resetToken;
+              this.resetEmail = '';
+              this.resetPassword = '';
+              this.resetPasswordConfirm = '';
+              this.resetError = '';
+              this.resetNotice = '';
+              this.showResetModal = true;
+            }
+            if (params.has('verified') || params.has('verify_error') || params.has('reset_password')) {
+              params.delete('verified');
+              params.delete('verify_error');
+              params.delete('reset_password');
+              const query = params.toString();
+              window.history.replaceState({}, document.title, window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+            }
+          } catch (e) {}
+        },
+
+        isEmailVerified() {
+          return !!(this.memberUser && this.memberUser.emailVerified);
+        },
+
+        showEmailVerifiedToast() {
+          this.emailVerifiedToast = true;
+          setTimeout(() => { this.emailVerifiedToast = false; }, 4500);
+        },
+
+        handlePendingUrlNotices(authenticated) {
+          const verifiedFlag = this.pendingUrlVerified;
+          const errorFlag = this.pendingUrlVerifyError;
+          this.pendingUrlVerified = false;
+          this.pendingUrlVerifyError = false;
+
+          if (verifiedFlag) {
+            if (authenticated && this.isEmailVerified()) {
+              this.showEmailVerifiedToast();
+              this.routePendingTarget();
+            } else {
+              this.openAuthModal('member', 'login', 'Email berhasil diverifikasi. Silakan masuk.');
+            }
+            return;
+          }
+          if (errorFlag) {
+            this.openAuthModal('member', authenticated ? null : 'login', 'Link verifikasi tidak valid atau sudah kedaluwarsa.');
+            return;
+          }
+          if (authenticated && this.isEmailVerified() && this.readStoredPendingTarget()) {
+            this.routePendingTarget();
+          }
+        },
+
+        async bootstrapAccount() {
+          if (!window.AuthConfig) return false;
+          const hadCachedUser = !!this.memberUser;
+          this.stateLoading = true;
+          this.stateError = '';
+          try {
+            const me = await window.AuthConfig.fetchMe();
+            this.applyAiProviders(me.aiProviders || []);
+            if (!me.authenticated || !me.user) {
+              if (hadCachedUser) {
+                this.clearLocalUserData();
+              }
+              this.memberUser = null;
+              this.isPremium = false;
+              this.handlePendingUrlNotices(false);
+              return false;
+            }
+            this.memberUser = me.user;
+            this.isPremium = me.user.plan === 'premium';
+            await this.loadServerState();
+            this.handlePendingUrlNotices(true);
+            return true;
+          } catch (err) {
+            this.stateError = err.message || 'Gagal memuat data akun.';
+            return false;
+          } finally {
+            this.stateLoading = false;
+          }
+        },
+
+        applyAiProviders(providers) {
+          if (!Array.isArray(providers) || !providers.length) return;
+          this.aiProviders = providers;
+          if (!providers.some(provider => provider.id === this.aiProvider)) {
+            this.aiProvider = providers[0].id;
+          }
+        },
+
+        async loadServerState() {
+          if (!window.AuthConfig) return;
+          const state = await window.AuthConfig.fetchState();
+          if (state.profile) {
+            const serverHasProfile = Object.keys(state.profile).some(key => String(state.profile[key] || '').trim() !== '');
+            if (serverHasProfile) {
+              this.businessProfile = Object.assign({}, this.businessProfile, state.profile);
+              window.AuthConfig.cacheProfile(this.businessProfile);
+            }
+          }
+          if (state.diagnosis && state.diagnosis.phase) {
+            this.diagnosisResult = state.diagnosis;
+            this.currentPhase = state.diagnosis.phase;
+            this.diagnosisAnswers = this.diagnosisQuestions.map((question, i) => {
+              const answer = state.diagnosis.answers ? state.diagnosis.answers[i] : null;
+              return answer !== undefined && answer !== null ? answer : null;
+            });
+            window.AuthConfig.cacheDiagnosis(state.diagnosis);
+          }
+          if (Array.isArray(state.completedSteps) && (state.completedSteps.length > 0 || this.completedSteps.length === 0)) {
+            this.completedSteps = state.completedSteps;
+            window.AuthConfig.cacheProgress(state.completedSteps);
+          }
+          if (state.affiliate) {
+            this.affiliateStats = {
+              clicks: state.affiliate.clicks || 0,
+              signups: state.affiliate.signups || 0,
+              premiumReferrals: state.affiliate.premiumReferrals || 0,
+              commission: state.affiliate.commission || 0
+            };
+          }
+          this.applyBusinessProfile();
+        },
+
+        async syncGuestDataToServer() {
+          if (!window.AuthConfig || !this.memberUser) return;
+          const state = await window.AuthConfig.fetchState();
+          const serverProfile = state.profile || {};
+          const serverProfileEmpty = Object.keys(serverProfile).every(key => String(serverProfile[key] || '').trim() === '');
+          const localProfileHasData = Object.keys(this.businessProfile).some(key => String(this.businessProfile[key] || '').trim() !== '');
+          if (serverProfileEmpty && localProfileHasData) {
+            await window.AuthConfig.saveProfile(this.businessProfile);
+          }
+          if (!state.diagnosis && this.diagnosisResult && Array.isArray(this.diagnosisResult.answers)) {
+            await window.AuthConfig.saveDiagnosis(this.diagnosisResult);
+          }
+          if ((!Array.isArray(state.completedSteps) || state.completedSteps.length === 0) && this.completedSteps.length > 0) {
+            await window.AuthConfig.saveProgress(this.completedSteps);
+          }
+        },
+
+        async loadAccountAfterAuth() {
+          if (!window.AuthConfig) return;
+          const me = await window.AuthConfig.fetchMe();
+          this.applyAiProviders(me.aiProviders || []);
+          if (me.user) {
+            this.memberUser = me.user;
+            this.isPremium = me.user.plan === 'premium';
+          }
+          await this.loadServerState();
+        },
+
+        async afterAuthSuccess(notice) {
+          try {
+            await this.syncGuestDataToServer();
+          } catch (err) {}
+          try {
+            await this.loadAccountAfterAuth();
+          } catch (err) {
+            this.stateError = err.message || 'Gagal memuat data akun.';
+          }
+          this.authError = '';
+          this.authModalTab = 'member';
+          this.memberSubTab = 'summary';
+          if (this.isEmailVerified()) {
+            this.authNotice = '';
+            this.showUnlockModal = false;
+            this.routePendingTarget();
+          } else {
+            this.authNotice = notice || 'Verifikasi email kamu dulu untuk membuka fitur. Cek inbox atau kirim ulang email verifikasi.';
+            this.showUnlockModal = true;
+          }
+          this.trackEvent('member_auth_success', { plan: this.isPremium ? 'premium' : 'free', verified: this.isEmailVerified() });
+        },
+
+        rememberPendingTarget(target) {
+          this.pendingTarget = target;
+          try {
+            localStorage.setItem('umkm_pending_target', JSON.stringify(target));
+          } catch (e) {}
+        },
+
+        readStoredPendingTarget() {
+          if (this.pendingTarget) {
+            return this.pendingTarget;
+          }
+          try {
+            const raw = localStorage.getItem('umkm_pending_target');
+            return raw ? JSON.parse(raw) : null;
+          } catch (e) {
+            return null;
+          }
+        },
+
+        clearStoredPendingTarget() {
+          this.pendingTarget = null;
+          try {
+            localStorage.removeItem('umkm_pending_target');
+          } catch (e) {}
+        },
+
+        routePendingTarget() {
+          const target = this.readStoredPendingTarget();
+          this.clearStoredPendingTarget();
+          if (!target) return;
+          if (target.tab === 'prompts') {
+            this.activeTab = 'prompts';
+            if (target.bab !== undefined) this.activeBab = target.bab;
+            this.copiedPromptIdx = null;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (target.tab === 'bonus') {
+            this.activeTab = 'bonus';
+            if (target.card !== undefined) this.scrollToCard('bonus-card-' + target.card);
+          } else if (target.tab === 'premium') {
+            this.activeTab = 'premium';
+            if (target.card !== undefined) this.scrollToCard('premium-card-' + target.card);
+          } else {
+            this.activeTab = target.tab;
+          }
+        },
+
+        clearAllPromptFields() {
+          const items = [];
+          this.daftarBab.forEach(bab => bab.prompts.forEach(prompt => items.push(prompt)));
+          this.bonusList.forEach(item => items.push(item));
+          this.premiumList.forEach(item => items.push(item));
+          items.forEach(item => {
+            if (item.fields) {
+              Object.keys(item.fields).forEach(key => { item.fields[key].value = ''; });
+            }
+            if (item.result !== undefined) {
+              item.result = null;
+            }
+          });
+        },
+
+        clearLocalUserData() {
+          if (window.AuthConfig) window.AuthConfig.clearUserDataCache();
+          this.businessProfile = {
+            namaBisnis: '',
+            jenisUsaha: '',
+            lokasi: '',
+            targetPembeli: '',
+            produkUtama: '',
+            toneKomunikasi: ''
+          };
+          this.diagnosisResult = null;
+          this.currentPhase = null;
+          this.diagnosisAnswers = this.diagnosisQuestions.map(() => null);
+          this.completedSteps = [];
+          this.affiliateStats = { clicks: 0, signups: 0, premiumReferrals: 0, commission: 0 };
+          this.aiOutputs = {};
+          this.aiErrors = {};
+          this.clearAllPromptFields();
+        },
+
+        loadBusinessProfile() {
+          try {
+            const saved = JSON.parse(localStorage.getItem('umkm_business_profile') || 'null');
+            if (saved) {
+              this.businessProfile = Object.assign({}, this.businessProfile, saved);
+            }
+          } catch (e) {}
+        },
+
+        loadDiagnosis() {
+          try {
+            const saved = JSON.parse(localStorage.getItem('umkm_diagnosis') || 'null');
+            if (saved && saved.phase) {
+              this.diagnosisResult = saved;
+              this.currentPhase = saved.phase;
+              this.diagnosisAnswers = this.diagnosisQuestions.map((q, i) => (saved.answers && saved.answers[i] !== undefined ? saved.answers[i] : null));
+            }
+          } catch (e) {}
+        },
+
+        loadRoadmapProgress() {
+          try {
+            const saved = JSON.parse(localStorage.getItem('umkm_roadmap_progress') || '[]');
+            if (Array.isArray(saved)) {
+              this.completedSteps = saved;
+            }
+          } catch (e) {}
+        },
+
+        applyBusinessProfile() {
+          const sources = {
+            namaBisnis: this.businessProfile.namaBisnis,
+            jenisUsaha: this.businessProfile.jenisUsaha,
+            lokasi: this.businessProfile.lokasi,
+            targetPembeli: this.businessProfile.targetPembeli,
+            produkUtama: this.businessProfile.produkUtama,
+            toneKomunikasi: this.businessProfile.toneKomunikasi
+          };
+          const items = [];
+          this.daftarBab.forEach(bab => bab.prompts.forEach(prompt => items.push(prompt)));
+          this.bonusList.forEach(item => items.push(item));
+          this.premiumList.forEach(item => items.push(item));
+
+          let filled = 0;
+          items.forEach(item => {
+            if (!item.fields) return;
+            Object.keys(item.fields).forEach(fKey => {
+              const field = item.fields[fKey];
+              if (field.options || String(field.value || '').trim() !== '') return;
+              Object.keys(this.profileFieldMap).forEach(pKey => {
+                const sourceValue = String(sources[pKey] || '').trim();
+                if (sourceValue !== '' && this.profileFieldMap[pKey].includes(fKey)) {
+                  field.value = sourceValue;
+                  filled++;
+                }
+              });
+            });
+          });
+          return filled;
+        },
+
+        openProfileModal() {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar dulu untuk mengisi dan menyimpan Profil Bisnis.');
+            return;
+          }
+          this.profileError = '';
+          this.showProfileModal = true;
+        },
+
+        async saveBusinessProfile() {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar dulu untuk menyimpan Profil Bisnis.');
+            return;
+          }
+          if (this.profileSaving) return;
+          this.profileSaving = true;
+          this.profileError = '';
+          try {
+            const saved = await window.AuthConfig.saveProfile(this.businessProfile);
+            if (saved) {
+              this.businessProfile = Object.assign({}, this.businessProfile, saved);
+            }
+            const filled = this.applyBusinessProfile();
+            this.showProfileModal = false;
+            this.profileSavedToast = true;
+            setTimeout(() => { this.profileSavedToast = false; }, 3000);
+            this.trackEvent('business_profile_saved', { filled_fields: filled });
+          } catch (err) {
+            this.profileError = err.message || 'Gagal menyimpan profil ke server.';
+          } finally {
+            this.profileSaving = false;
+          }
+        },
+
+        openDiagnosisModal() {
+          this.showDiagnosisModal = true;
+          if (this.diagnosisResult && this.diagnosisResult.phase) {
+            this.diagnosisStep = this.diagnosisQuestions.length;
+            this.diagnosisAnswers = this.diagnosisQuestions.map((q, i) => (this.diagnosisResult.answers && this.diagnosisResult.answers[i] !== undefined ? this.diagnosisResult.answers[i] : null));
+          } else {
+            this.startDiagnosis();
+          }
+        },
+
+        startDiagnosis() {
+          this.diagnosisAnswers = this.diagnosisQuestions.map(() => null);
+          this.diagnosisStep = 0;
+          this.showDiagnosisModal = true;
+        },
+
+        nextDiagnosisStep() {
+          if (this.diagnosisAnswers[this.diagnosisStep] === null) return;
+          if (this.diagnosisStep < this.diagnosisQuestions.length - 1) {
+            this.diagnosisStep++;
+          } else {
+            this.finishDiagnosis();
+          }
+        },
+
+        finishDiagnosis() {
+          if (this.diagnosisAnswers.some(answer => answer === null)) return;
+          let score = 0;
+          this.diagnosisQuestions.forEach((question, i) => {
+            const answer = this.diagnosisAnswers[i];
+            if (answer !== null && question.options[answer]) {
+              score += question.options[answer].score;
+            }
+          });
+
+          let phase = 1;
+          if (score >= 10) phase = 4;
+          else if (score >= 7) phase = 3;
+          else if (score >= 4) phase = 2;
+
+          this.diagnosisResult = {
+            score: score,
+            phase: phase,
+            answers: this.diagnosisAnswers.slice(),
+            completedAt: new Date().toISOString()
+          };
+          this.currentPhase = phase;
+          localStorage.setItem('umkm_diagnosis', JSON.stringify(this.diagnosisResult));
+          this.diagnosisStep = this.diagnosisQuestions.length;
+          if (this.memberUser && window.AuthConfig) {
+            window.AuthConfig.saveDiagnosis(this.diagnosisResult)
+              .catch(err => {
+                this.stateError = err.message || 'Gagal menyimpan diagnosis ke server.';
+              });
+          }
+          this.trackEvent('diagnosis_completed', { phase: phase, score: score });
+        },
+
+        currentPhaseInfo() {
+          return this.roadmapPhases.find(phase => phase.id === this.currentPhase) || null;
+        },
+
+        currentPhaseTitle() {
+          const info = this.currentPhaseInfo();
+          return info ? info.title : '';
+        },
+
+        currentPhasePriorities() {
+          const info = this.currentPhaseInfo();
+          return info ? info.priorities : [];
+        },
+
+        isStepDone(stepId) {
+          return this.completedSteps.includes(stepId);
+        },
+
+        toggleStep(step) {
+          if (step.type === 'coming') return;
+          const idx = this.completedSteps.indexOf(step.id);
+          if (idx > -1) {
+            this.completedSteps.splice(idx, 1);
+          } else {
+            this.completedSteps.push(step.id);
+          }
+          localStorage.setItem('umkm_roadmap_progress', JSON.stringify(this.completedSteps));
+          if (this.memberUser) {
+            this.queueProgressSave();
+          }
+          this.trackEvent('roadmap_step_toggled', { step: step.id, completed: idx === -1 });
+        },
+
+        queueProgressSave() {
+          if (!this.memberUser || !window.AuthConfig) return;
+          if (this._progressSaveTimer) clearTimeout(this._progressSaveTimer);
+          this._progressSaveTimer = setTimeout(() => {
+            if (!this.memberUser || !window.AuthConfig) return;
+            const snapshot = this.completedSteps.slice();
+            window.AuthConfig.saveProgress(snapshot).catch(err => {
+              this.stateError = err.message || 'Gagal menyimpan progress ke server.';
+            });
+          }, 250);
+        },
+
+        phaseActionableSteps(phase) {
+          return phase.steps.filter(step => step.type !== 'coming');
+        },
+
+        phaseProgress(phase) {
+          const steps = this.phaseActionableSteps(phase);
+          if (!steps.length) return 0;
+          const done = steps.filter(step => this.isStepDone(step.id)).length;
+          return Math.round((done / steps.length) * 100);
+        },
+
+        allActionableSteps() {
+          return this.roadmapPhases.reduce((all, phase) => all.concat(this.phaseActionableSteps(phase)), []);
+        },
+
+        overallProgress() {
+          const steps = this.allActionableSteps();
+          if (!steps.length) return 0;
+          const done = steps.filter(step => this.isStepDone(step.id)).length;
+          return Math.round((done / steps.length) * 100);
+        },
+
+        totalActionableCount() {
+          return this.allActionableSteps().length;
+        },
+
+        completedActionableCount() {
+          return this.allActionableSteps().filter(step => this.isStepDone(step.id)).length;
+        },
+
+        openRoadmapStep(step) {
+          if (step.type === 'coming') return;
+          if (!this.memberUser || !this.isEmailVerified()) {
+            const target = { tab: step.type === 'bab' ? 'prompts' : step.type };
+            if (step.type === 'bab') {
+              target.bab = step.index;
+            } else {
+              target.card = step.index;
+            }
+            this.rememberPendingTarget(target);
+            if (!this.memberUser) {
+              this.openAuthModal('member', 'register', 'Daftar dulu untuk membuka materi ini.');
+            } else {
+              this.openAuthModal('member', null, 'Verifikasi email dulu untuk membuka materi ini.');
+            }
+            return;
+          }
+          this.copiedPromptIdx = null;
+          if (step.type === 'bab') {
+            this.activeTab = 'prompts';
+            this.activeBab = step.index;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          } else if (step.type === 'bonus') {
+            this.activeTab = 'bonus';
+            this.scrollToCard('bonus-card-' + step.index);
+          } else if (step.type === 'premium') {
+            this.activeTab = 'premium';
+            this.scrollToCard('premium-card-' + step.index);
+          }
+        },
+
+        scrollToCard(elementId) {
+          this.$nextTick(() => {
+            const el = document.getElementById(elementId);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+        },
+
+        openAuthModal(tab, mode, notice) {
+          this.authModalTab = tab || 'member';
+          if (mode) {
+            this.authMode = mode;
+          }
+          this.authError = '';
+          this.authNotice = notice || '';
+          this.licenseError = '';
+          this.licenseNotice = '';
+          this.showUnlockModal = true;
+        },
+
+        setAuthMode(mode) {
+          this.authMode = mode;
+          this.authError = '';
+          this.authNotice = '';
+        },
+
+        async handleMemberLogin() {
+          if (!window.AuthConfig || this.authLoading) return;
+          this.authLoading = true;
+          this.authError = '';
+          this.authNotice = '';
+          try {
+            const user = await window.AuthConfig.login({
+              email: this.loginForm.email,
+              password: this.loginForm.password
+            });
+            this.memberUser = user;
+            this.isPremium = user.plan === 'premium';
+            this.loginForm.password = '';
+            await this.afterAuthSuccess();
+            this.trackEvent('member_login', { email: user.email });
+          } catch (err) {
+            this.authError = err.message || 'Gagal masuk.';
+          } finally {
+            this.authLoading = false;
+          }
+        },
+
+        async handleRegister() {
+          if (!window.AuthConfig || this.authLoading) return;
+          this.authLoading = true;
+          this.authError = '';
+          this.authNotice = '';
+          try {
+            const result = await window.AuthConfig.register({
+              name: this.registerForm.name,
+              email: this.registerForm.email,
+              password: this.registerForm.password,
+              referred_by: this.affiliateRef || ''
+            });
+            const user = result.user;
+            this.memberUser = user;
+            this.isPremium = user.plan === 'premium';
+            this.registerForm.password = '';
+            const mailNotice = result.verificationEmailSent
+              ? (result.mailMode === 'log'
+                  ? 'Email verifikasi ditulis ke api/mail.log (mode lokal). Buka link verifikasi di file itu.'
+                  : 'Link verifikasi sudah dikirim ke email kamu. Cek inbox/spam.')
+              : 'Email verifikasi gagal dikirim. Klik "Kirim Ulang Email".';
+            await this.afterAuthSuccess(mailNotice + ' Verifikasi email dulu untuk membuka tab Prompt/Bonus/Premium.');
+            this.trackEvent('member_register', { email: user.email });
+          } catch (err) {
+            this.authError = err.message || 'Gagal mendaftar.';
+          } finally {
+            this.authLoading = false;
+          }
+        },
+
+        async handleMemberLogout() {
+          if (window.AuthConfig) {
+            try {
+              await window.AuthConfig.logout();
+            } catch (err) {}
+          }
+          this.clearLocalUserData();
+          this.clearStoredPendingTarget();
+          this.memberUser = null;
+          this.isPremium = false;
+          this.authError = '';
+          this.authNotice = '';
+          this.memberSubTab = 'summary';
+          this.authModalTab = 'member';
+          this.authMode = 'login';
+          this.showUnlockModal = false;
+          this.showResetModal = false;
+          if (['prompts', 'bonus', 'premium'].includes(this.activeTab)) {
+            this.activeTab = 'home';
+          }
+          this.trackEvent('member_logout', {});
+        },
+
+        refreshAccess() {
+          this.isPremium = !!(this.memberUser && this.memberUser.plan === 'premium');
+        },
+
+        async resendVerificationEmail() {
+          if (!this.memberUser || this.authLoading || !window.AuthConfig) return;
+          this.authLoading = true;
+          this.authError = '';
+          this.authNotice = '';
+          try {
+            const result = await window.AuthConfig.resendVerification();
+            if (result.alreadyVerified) {
+              this.memberUser = Object.assign({}, this.memberUser, { emailVerified: true });
+              this.authNotice = 'Email sudah terverifikasi.';
+              this.showUnlockModal = false;
+              this.routePendingTarget();
+            } else if (result.verificationEmailSent) {
+              this.authNotice = result.mailMode === 'log'
+                ? 'Email verifikasi baru ditulis ke api/mail.log (mode lokal). Buka link di file itu.'
+                : 'Email verifikasi baru sudah dikirim. Cek inbox/spam kamu.';
+            } else {
+              this.authError = 'Gagal mengirim email verifikasi. Coba lagi nanti.';
+            }
+          } catch (err) {
+            this.authError = err.message || 'Gagal mengirim email verifikasi.';
+          } finally {
+            this.authLoading = false;
+          }
+        },
+
+        async checkEmailVerification() {
+          if (!this.memberUser || !window.AuthConfig || this.authLoading) return;
+          this.authLoading = true;
+          this.authError = '';
+          this.authNotice = '';
+          try {
+            const me = await window.AuthConfig.fetchMe();
+            this.applyAiProviders(me.aiProviders || []);
+            if (me.authenticated && me.user) {
+              this.memberUser = me.user;
+              this.isPremium = me.user.plan === 'premium';
+            }
+            if (this.isEmailVerified()) {
+              await this.loadServerState();
+              this.authNotice = 'Email sudah terverifikasi. Semua fitur terbuka!';
+              this.showEmailVerifiedToast();
+              this.showUnlockModal = false;
+              this.routePendingTarget();
+            } else {
+              this.authNotice = 'Email belum terverifikasi. Buka link verifikasi di email kamu dulu.';
+            }
+          } catch (err) {
+            this.authError = err.message || 'Gagal mengecek status verifikasi.';
+          } finally {
+            this.authLoading = false;
+          }
+        },
+
+        openForgotPassword() {
+          this.showUnlockModal = false;
+          this.showResetModal = true;
+          this.resetMode = 'request';
+          this.resetEmail = (this.loginForm.email || '').trim();
+          this.resetToken = '';
+          this.resetPassword = '';
+          this.resetPasswordConfirm = '';
+          this.resetError = '';
+          this.resetNotice = '';
+        },
+
+        async requestPasswordReset() {
+          if (this.resetLoading || !window.AuthConfig) return;
+          this.resetError = '';
+          this.resetNotice = '';
+          const email = (this.resetEmail || '').trim();
+          if (!email || email.indexOf('@') === -1) {
+            this.resetError = 'Masukkan alamat email yang valid.';
+            return;
+          }
+          this.resetLoading = true;
+          try {
+            const result = await window.AuthConfig.requestPasswordReset(email);
+            this.resetNotice = (result.message || 'Jika email terdaftar, link reset password sudah dikirim.')
+              + ' Mode lokal: link reset ditulis di api/mail.log.';
+          } catch (err) {
+            this.resetError = err.message || 'Gagal mengirim link reset password.';
+          } finally {
+            this.resetLoading = false;
+          }
+        },
+
+        async submitPasswordReset() {
+          if (this.resetLoading || !window.AuthConfig) return;
+          this.resetError = '';
+          this.resetNotice = '';
+          if (!this.resetToken) {
+            this.resetError = 'Token reset tidak ditemukan. Minta link reset baru.';
+            return;
+          }
+          if ((this.resetPassword || '').length < 8) {
+            this.resetError = 'Password minimal 8 karakter.';
+            return;
+          }
+          if (this.resetPassword !== this.resetPasswordConfirm) {
+            this.resetError = 'Konfirmasi password tidak cocok.';
+            return;
+          }
+          this.resetLoading = true;
+          try {
+            await window.AuthConfig.resetPassword(this.resetToken, this.resetPassword);
+            this.showResetModal = false;
+            this.resetToken = '';
+            this.resetPassword = '';
+            this.resetPasswordConfirm = '';
+            this.openAuthModal('member', 'login', 'Password berhasil diubah. Silakan masuk dengan password baru.');
+          } catch (err) {
+            this.resetError = err.message || 'Gagal menyimpan password baru.';
+          } finally {
+            this.resetLoading = false;
+          }
+        },
+
+        referralLink() {
+          if (!this.memberUser || !this.memberUser.referralCode) return '';
+          return window.location.origin + window.location.pathname + '?ref=' + encodeURIComponent(this.memberUser.referralCode);
+        },
+
+        copyReferralLink() {
+          const link = this.referralLink();
+          if (!link) return;
+          const onCopied = () => {
+            this.copiedAffiliate = true;
+            setTimeout(() => { this.copiedAffiliate = false; }, 2000);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(onCopied).catch(() => this.fallbackCopy(link, onCopied));
+          } else {
+            this.fallbackCopy(link, onCopied);
+          }
+        },
+
+        paymentUrl() {
+          return window.AuthConfig ? window.AuthConfig.getPaymentUrl() : 'https://lynk.id/dgtaliz';
+        },
+
+        openPaymentPage() {
+          window.open(this.paymentUrl(), '_blank');
+          this.trackEvent('premium_payment_clicked', { affiliate_ref: this.affiliateRef });
+        },
+
+        openPremiumCTA() {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar gratis dulu, verifikasi email, lalu aktifkan Premium.');
+            return;
+          }
+          if (!this.isEmailVerified()) {
+            this.openAuthModal('member', null, 'Verifikasi email dulu sebelum aktivasi Premium.');
+            return;
+          }
+          if (!this.isPremium) {
+            this.openAuthModal('payment');
+            return;
+          }
+          this.openAuthModal('member');
+        },
+
+        startDiagnosisCTA() {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar gratis dulu untuk mulai Diagnosis Bisnis 1 Menit.');
+            return;
+          }
+          this.openDiagnosisModal();
+        },
+
+        activeAiProvider() {
+          return this.aiProviders.find(provider => provider.id === this.aiProvider) || null;
+        },
+
+        aiProviderMissingKey() {
+          const provider = this.activeAiProvider();
+          return !!(provider && provider.configured === false);
+        },
+
+        async runAi(key, promptItem) {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar dulu untuk menggunakan AI.');
+            return;
+          }
+          if (!this.isEmailVerified()) {
+            this.openAuthModal('member', null, 'Verifikasi email dulu untuk menggunakan AI.');
+            return;
+          }
+          if (!this.isPremium) {
+            this.openAuthModal('payment');
+            this.authNotice = 'Fitur Tanya AI khusus pengguna Premium.';
+            return;
+          }
+          if (this.aiLoadingKey || !window.AuthConfig) return;
+          const prompt = this.buildPrompt(promptItem);
+          this.aiLoadingKey = key;
+          this.aiErrors = Object.assign({}, this.aiErrors, { [key]: '' });
+          try {
+            const data = await window.AuthConfig.runAi(this.aiProvider, prompt);
+            this.aiOutputs = Object.assign({}, this.aiOutputs, {
+              [key]: {
+                provider: data.provider,
+                model: data.model,
+                text: data.text,
+                createdAt: new Date().toISOString()
+              }
+            });
+            this.trackEvent('ai_prompt_run', { provider: data.provider, model: data.model });
+          } catch (err) {
+            this.aiErrors = Object.assign({}, this.aiErrors, { [key]: err.message || 'Gagal menjalankan AI.' });
+            if (err.status === 401) {
+              await this.handleMemberLogout();
+              this.openAuthModal('member', 'login', 'Sesi berakhir. Silakan masuk kembali.');
+            } else if (err.code === 'premium_required') {
+              this.refreshAccess();
+              this.openAuthModal('payment');
+              this.authNotice = err.message || 'Fitur ini khusus pengguna Premium.';
+            }
+          } finally {
+            this.aiLoadingKey = null;
+          }
+        },
+
+        aiOutputFor(key) {
+          return this.aiOutputs[key] || null;
+        },
+
+        aiErrorFor(key) {
+          return this.aiErrors[key] || '';
+        },
+
+        copyAiOutput(key) {
+          const output = this.aiOutputs[key];
+          if (!output) return;
+          const onCopied = () => {
+            this.copiedAiKey = key;
+            setTimeout(() => {
+              if (this.copiedAiKey === key) this.copiedAiKey = null;
+            }, 2000);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(output.text).then(onCopied).catch(() => this.fallbackCopy(output.text, onCopied));
+          } else {
+            this.fallbackCopy(output.text, onCopied);
           }
         },
 
         switchTab(tab) {
+          const gatedTabs = ['prompts', 'bonus', 'premium'];
+          if (gatedTabs.includes(tab)) {
+            if (!this.memberUser) {
+              this.rememberPendingTarget({ tab: tab });
+              this.openAuthModal('member', 'register', 'Daftar dulu untuk membuka tab ini.');
+              return;
+            }
+            if (!this.isEmailVerified()) {
+              this.rememberPendingTarget({ tab: tab });
+              this.openAuthModal('member', null, 'Verifikasi email dulu untuk membuka tab ini.');
+              return;
+            }
+          }
           this.activeTab = tab;
           this.copiedPromptIdx = null;
         },
@@ -307,8 +1414,16 @@
         },
 
         handlePremiumCopyPrompt(pItem, idx) {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar dulu untuk mengakses fitur Premium.');
+            return;
+          }
+          if (!this.isEmailVerified()) {
+            this.openAuthModal('member', null, 'Verifikasi email dulu untuk mengakses fitur Premium.');
+            return;
+          }
           if (!this.isPremium) {
-            this.showUnlockModal = true;
+            this.openAuthModal('payment');
             return;
           }
           const text = this.buildPrompt(pItem);
@@ -392,8 +1507,16 @@
         },
 
         handlePremiumLinkClick(pItem) {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar dulu untuk mengakses fitur Premium.');
+            return;
+          }
+          if (!this.isEmailVerified()) {
+            this.openAuthModal('member', null, 'Verifikasi email dulu untuk mengakses fitur Premium.');
+            return;
+          }
           if (!this.isPremium) {
-            this.showUnlockModal = true;
+            this.openAuthModal('payment');
             return;
           }
           window.open(pItem.url, '_blank');
@@ -406,16 +1529,32 @@
           }
         },
 
-        activateCode() {
-          if (this.licenseInput.trim().toUpperCase() === this.SECRET_KEY) {
-            this.isPremium = true;
-            localStorage.setItem('umkm_ai_premium', 'true');
-            this.showUnlockModal = false;
+        async activateCode() {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar dulu sebelum aktivasi kode Premium.');
+            return;
+          }
+          if (!this.isEmailVerified()) {
+            this.openAuthModal('member', null, 'Verifikasi email dulu sebelum aktivasi kode Premium.');
+            return;
+          }
+          if (!window.AuthConfig || this.authLoading) return;
+          this.authLoading = true;
+          this.licenseError = '';
+          this.licenseNotice = '';
+          try {
+            const user = await window.AuthConfig.activateCode(this.licenseInput.trim());
+            this.memberUser = user;
+            this.isPremium = user.plan === 'premium';
             this.licenseInput = '';
+            this.licenseNotice = 'Selamat! Semua fitur Premium telah terbuka.';
+            this.authModalTab = 'member';
+            this.memberSubTab = 'summary';
             this.trackEvent('premium_unlocked', {});
-            alert('Selamat! Semua fitur Premium telah terbuka.');
-          } else {
-            alert('Kode Aktivasi Salah/Tidak Valid.');
+          } catch (err) {
+            this.licenseError = err.message || 'Kode aktivasi salah atau tidak valid.';
+          } finally {
+            this.authLoading = false;
           }
         }
       }
