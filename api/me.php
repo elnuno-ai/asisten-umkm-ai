@@ -10,5 +10,5 @@ json_response([
     'ok' => true,
     'authenticated' => $user !== null,
     'user' => $user,
-    'aiProviders' => ai_providers_public(),
+    'aiProviders' => ai_providers_for_user($user ? (int) $user['id'] : null),
 ]);

@@ -13,6 +13,9 @@ $fields = [
     'lokasi' => 'lokasi',
     'targetPembeli' => 'target_pembeli',
     'produkUtama' => 'produk_utama',
+    'hargaJual' => 'harga_jual',
+    'keunggulan' => 'keunggulan',
+    'channel' => 'channel',
     'toneKomunikasi' => 'tone_komunikasi',
 ];
 $limits = [
@@ -21,6 +24,9 @@ $limits = [
     'lokasi' => 150,
     'targetPembeli' => 255,
     'produkUtama' => 255,
+    'hargaJual' => 100,
+    'keunggulan' => 255,
+    'channel' => 150,
     'toneKomunikasi' => 100,
 ];
 
@@ -31,14 +37,17 @@ foreach ($fields as $key => $column) {
 
 $pdo = db();
 $stmt = $pdo->prepare(
-    'INSERT INTO business_profiles (user_id, nama_bisnis, jenis_usaha, lokasi, target_pembeli, produk_utama, tone_komunikasi)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+    'INSERT INTO business_profiles (user_id, nama_bisnis, jenis_usaha, lokasi, target_pembeli, produk_utama, harga_jual, keunggulan, channel, tone_komunikasi)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE
         nama_bisnis = VALUES(nama_bisnis),
         jenis_usaha = VALUES(jenis_usaha),
         lokasi = VALUES(lokasi),
         target_pembeli = VALUES(target_pembeli),
         produk_utama = VALUES(produk_utama),
+        harga_jual = VALUES(harga_jual),
+        keunggulan = VALUES(keunggulan),
+        channel = VALUES(channel),
         tone_komunikasi = VALUES(tone_komunikasi)'
 );
 $stmt->execute([
@@ -48,6 +57,9 @@ $stmt->execute([
     $values['lokasi'],
     $values['targetPembeli'],
     $values['produkUtama'],
+    $values['hargaJual'],
+    $values['keunggulan'],
+    $values['channel'],
     $values['toneKomunikasi'],
 ]);
 

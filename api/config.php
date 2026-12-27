@@ -16,6 +16,9 @@ return [
     'email_verification_ttl' => 86400,
     'password_reset_ttl' => 3600,
     'auth_token_cooldown' => 60,
+    'security' => [
+        'secret_key' => getenv('UMKM_AI_SECRET') ?: 'bisnisasisten-local-secret-key-2026',
+    ],
     'mail' => [
         'mode' => 'log',
         'host' => 'smtp.gmail.com',

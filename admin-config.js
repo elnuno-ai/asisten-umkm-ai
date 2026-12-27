@@ -1,0 +1,232 @@
+(function (global) {
+  'use strict';
+
+  var API_BASE = 'api/admin/';
+  var csrfToken = '';
+
+  function setCsrfToken(token) {
+    csrfToken = token || '';
+  }
+
+  function buildQuery(params) {
+    var search = new URLSearchParams();
+    if (params) {
+      Object.keys(params).forEach(function (key) {
+        var value = params[key];
+        if (value !== undefined && value !== null && value !== '') {
+          search.set(key, value);
+        }
+      });
+    }
+    var query = search.toString();
+    return query ? ('?' + query) : '';
+  }
+
+  function apiRequest(endpoint, options) {
+    options = options || {};
+    var fetchOptions = {
+      method: options.method || 'GET',
+      headers: { Accept: 'application/json' },
+      credentials: 'same-origin'
+    };
+    if (csrfToken) {
+      fetchOptions.headers['X-CSRF-Token'] = csrfToken;
+    }
+    if (options.body !== undefined) {
+      fetchOptions.headers['Content-Type'] = 'application/json';
+      fetchOptions.body = JSON.stringify(options.body);
+    }
+
+    var request;
+    try {
+      request = fetch(API_BASE + endpoint, fetchOptions);
+    } catch (e) {
+      request = Promise.reject(e);
+    }
+
+    return request.catch(function () {
+      var err = new Error('Tidak dapat terhubung ke server. Pastikan PHP & MySQL XAMPP aktif.');
+      err.status = 0;
+      throw err;
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var data = {};
+        var validJson = true;
+        if (text) {
+          try {
+            data = JSON.parse(text);
+          } catch (e) {
+            validJson = false;
+            data = { ok: false, error: 'Respons server tidak valid.' };
+          }
+        }
+        if (!response.ok || data.ok === false) {
+          var message = data.error || ('Permintaan gagal (' + response.status + ').');
+          if (response.status === 405 && (!data.error || !validJson)) {
+            message = 'Permintaan gagal (405). Pastikan aplikasi dibuka lewat server PHP XAMPP (http://localhost/bisnisasisten/).';
+          } else if (!validJson || (!response.ok && !data.error)) {
+            message = 'Permintaan gagal (' + response.status + '). Server tidak mengembalikan respons API.';
+          }
+          var apiError = new Error(message);
+          apiError.status = response.status;
+          apiError.code = data.code || '';
+          throw apiError;
+        }
+        return data;
+      });
+    });
+  }
+
+  function getMe() {
+    return apiRequest('me.php').then(function (data) {
+      if (data.csrfToken) setCsrfToken(data.csrfToken);
+      return data;
+    });
+  }
+
+  function login(payload) {
+    return apiRequest('login.php', { method: 'POST', body: payload }).then(function (data) {
+      if (data.csrfToken) setCsrfToken(data.csrfToken);
+      return data;
+    });
+  }
+
+  function logout() {
+    return apiRequest('logout.php', { method: 'POST' }).then(function (data) {
+      if (data && data.csrfToken) {
+        setCsrfToken(data.csrfToken);
+      } else {
+        csrfToken = '';
+      }
+      return data;
+    });
+  }
+
+  function dashboard() {
+    return apiRequest('dashboard.php');
+  }
+
+  function users(params) {
+    return apiRequest('users.php' + buildQuery(params));
+  }
+
+  function userDetail(id) {
+    return apiRequest('users.php' + buildQuery({ id: id }));
+  }
+
+  function userAction(payload) {
+    return apiRequest('users.php', { method: 'POST', body: payload });
+  }
+
+  function blogList(params) {
+    return apiRequest('blog.php' + buildQuery(params));
+  }
+
+  function blogDetail(id) {
+    return apiRequest('blog.php' + buildQuery({ id: id }));
+  }
+
+  function blogSave(payload) {
+    return apiRequest('blog.php', { method: 'POST', body: payload });
+  }
+
+  function blogDelete(id) {
+    return apiRequest('blog.php', { method: 'POST', body: { action: 'delete', id: id } });
+  }
+
+  function leads(params) {
+    return apiRequest('leads.php' + buildQuery(params));
+  }
+
+  function leadDelete(payload) {
+    return apiRequest('leads.php', { method: 'POST', body: payload });
+  }
+
+  function ads() {
+    return apiRequest('ads.php');
+  }
+
+  function adSave(payload) {
+    return apiRequest('ads.php', { method: 'POST', body: payload });
+  }
+
+  function premium() {
+    return apiRequest('premium.php');
+  }
+
+  function premiumAction(payload) {
+    return apiRequest('premium.php', { method: 'POST', body: payload });
+  }
+
+  function affiliate(params) {
+    return apiRequest('affiliate.php' + buildQuery(params));
+  }
+
+  function affiliateDetail(id) {
+    return apiRequest('affiliate.php' + buildQuery({ affiliateId: id }));
+  }
+
+  function affiliateAction(payload) {
+    return apiRequest('affiliate.php', { method: 'POST', body: payload });
+  }
+
+  function ai(params) {
+    return apiRequest('ai.php' + buildQuery(params));
+  }
+
+  function aiDetail(id) {
+    return apiRequest('ai.php' + buildQuery({ id: id }));
+  }
+
+  function settings() {
+    return apiRequest('settings.php');
+  }
+
+  function settingsAction(payload) {
+    return apiRequest('settings.php', { method: 'POST', body: payload });
+  }
+
+  function audit(params) {
+    return apiRequest('audit.php' + buildQuery(params));
+  }
+
+  function exportUrl(type) {
+    return API_BASE + 'export.php?type=' + encodeURIComponent(type);
+  }
+
+  global.AdminConfig = {
+    setCsrfToken: setCsrfToken,
+    me: getMe,
+    csrf: function () {
+      return apiRequest('csrf.php').then(function (data) {
+        if (data.csrfToken) setCsrfToken(data.csrfToken);
+        return data;
+      });
+    },
+    login: login,
+    logout: logout,
+    dashboard: dashboard,
+    users: users,
+    userDetail: userDetail,
+    userAction: userAction,
+    blogList: blogList,
+    blogDetail: blogDetail,
+    blogSave: blogSave,
+    blogDelete: blogDelete,
+    leads: leads,
+    leadDelete: leadDelete,
+    ads: ads,
+    adSave: adSave,
+    premium: premium,
+    premiumAction: premiumAction,
+    affiliate: affiliate,
+    affiliateDetail: affiliateDetail,
+    affiliateAction: affiliateAction,
+    ai: ai,
+    aiDetail: aiDetail,
+    settings: settings,
+    settingsAction: settingsAction,
+    audit: audit,
+    exportUrl: exportUrl
+  };
+})(window);

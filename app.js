@@ -3,6 +3,9 @@
       return {
         activeTab: 'home',
         activeBab: 0,
+        isLoggedIn: false,
+        hasRegisteredProfile: false,
+        promptSubTab: 'generator',
         isPremium: false,
         showUnlockModal: false,
         licenseInput: '',
@@ -34,6 +37,65 @@
           }
         ],
 
+        // Blog & lead magnet
+        blogView: 'index',
+        blogFilter: 'all',
+        blogSelectedPost: null,
+        blogLeadEmail: '',
+        blogLeadMessage: '',
+        blogLeadError: '',
+        blogAds: {},
+        blogPosts: [
+          {
+            id: 'hitung-hpp-umkm',
+            type: 'artikel',
+            label: 'Keuangan',
+            title: 'Panduan Menghitung HPP untuk UMKM Kuliner',
+            excerpt: 'Langkah praktis menghitung biaya bahan, tenaga kerja, dan overhead agar harga jual tidak rugi.',
+            date: 'Artikel Contoh',
+            readTime: '5 menit',
+            icon: 'fa-solid fa-calculator',
+            body: 'Ini adalah halaman contoh artikel. Konten lengkap akan diisi di sini.\n\nGunakan Kalkulator HPP di Dashboard untuk mulai menghitung biaya bahan baku, tenaga kerja, dan overhead per batch.\n\nTambahkan studi kasus usaha nyata dan tips margin saat artikel final dipublikasikan.'
+          },
+          {
+            id: 'pisahkan-uang-usaha',
+            type: 'artikel',
+            label: 'Arus Kas',
+            title: 'Cara Memisahkan Uang Usaha dan Uang Pribadi',
+            excerpt: 'Kebiasaan sederhana agar arus kas bisnis lebih sehat dan mudah dievaluasi tiap bulan.',
+            date: 'Artikel Contoh',
+            readTime: '4 menit',
+            icon: 'fa-solid fa-wallet',
+            body: 'Ini adalah halaman contoh artikel. Konten lengkap akan diisi di sini.\n\nPisahkan rekening atau dompet digital usaha dari kebutuhan pribadi agar laba terlihat jelas.\n\nGunakan Catatan Keuangan di aplikasi untuk mencatat pemasukan dan pengeluaran harian.'
+          },
+          {
+            id: 'workshop-peta-jalan',
+            type: 'event',
+            label: 'Event',
+            title: 'Workshop Online: Menyusun Peta Jalan Bisnis 2026',
+            excerpt: 'Sesi interaktif memetakan fase bisnis dan menyusun prioritas 90 hari pertama.',
+            date: 'Segera diumumkan',
+            readTime: 'Online',
+            eventDate: 'Tanggal segera diumumkan',
+            location: 'Online (Zoom)',
+            icon: 'fa-solid fa-calendar-days',
+            body: 'Ini adalah halaman contoh event. Konten lengkap akan diisi di sini.\n\nDetail acara, narasumber, dan tautan pendaftaran akan ditambahkan saat jadwal final dirilis.'
+          },
+          {
+            id: 'kelas-wa-marketing',
+            type: 'event',
+            label: 'Event',
+            title: 'Kelas Praktis: Promosi WhatsApp yang Menjual',
+            excerpt: 'Template pesan, jadwal follow-up, dan cara mengukur hasil promosi WA.',
+            date: 'Segera diumumkan',
+            readTime: 'Online',
+            eventDate: 'Tanggal segera diumumkan',
+            location: 'Online (Zoom)',
+            icon: 'fa-brands fa-whatsapp',
+            body: 'Ini adalah halaman contoh event. Konten lengkap akan diisi di sini.\n\nMateri akan mencakup template broadcast promo, pesan follow-up, dan pesan upsell yang sopan.'
+          }
+        ],
+
         // Accounting ledger state
         accounting: {
           transactions: [],
@@ -51,10 +113,13 @@
         businessProfile: {
           namaBisnis: '',
           jenisUsaha: '',
+          produkUtama: '',
           lokasi: '',
           targetPembeli: '',
-          produkUtama: '',
-          toneKomunikasi: ''
+          hargaJual: '',
+          keunggulan: '',
+          toneKomunikasi: '',
+          channel: ''
         },
         toneOptions: [
           'Ramah & Hangat',
@@ -69,7 +134,10 @@
           lokasi: ['lokasi', 'area'],
           targetPembeli: ['target', 'targetPembeli', 'targetAudience', 'pelanggan'],
           produkUtama: ['produk', 'produkUnggulan'],
-          toneKomunikasi: ['toneKomunikasi']
+          hargaJual: ['harga'],
+          keunggulan: ['keunggulan'],
+          toneKomunikasi: ['toneKomunikasi'],
+          channel: ['channel', 'saluran', 'platform', 'titikKontak']
         },
 
         // Diagnosis awal (wizard 5 pertanyaan)
@@ -225,11 +293,24 @@
         profileSaving: false,
         profileError: '',
         aiProviders: [{ id: 'gemini', label: 'Gemini', model: '', configured: false }],
+        showAiKeyModal: false,
+        aiKeyInput: '',
+        aiKeySaving: false,
+        aiKeyError: '',
+        aiKeyNotice: '',
         aiProvider: 'gemini',
         aiOutputs: {},
         aiErrors: {},
         aiLoadingKey: null,
         copiedAiKey: null,
+        aiOutputsBab: {
+          bab1: { text: '', savedAt: null },
+          bab2: { text: '', savedAt: null },
+          bab3: { text: '', savedAt: null },
+          bab4: { text: '', savedAt: null },
+          bab5: { text: '', savedAt: null }
+        },
+        copiedArchivedKey: null,
         affiliateRef: '',
         copiedAffiliate: false,
         affiliateStats: { clicks: 0, signups: 0, premiumReferrals: 0, commission: 0 },
@@ -251,9 +332,113 @@
           this.loadDiagnosis();
           this.loadRoadmapProgress();
           this.loadAccounting();
+          this.loadAiOutputsBab();
+          this.loadBlogContent();
           this.applyBusinessProfile();
+          this.syncLoginFlags();
           this.handleUrlParams();
           this.bootstrapAccount();
+        },
+
+        syncLoginFlags() {
+          this.isLoggedIn = !!this.memberUser;
+          this.hasRegisteredProfile = this.isLoggedIn || Object.keys(this.businessProfile).some(key => String(this.businessProfile[key] || '').trim() !== '');
+        },
+
+        isHomeGroup() {
+          return ['home', 'dashboard', 'prompts', 'bonus', 'roadmap', 'premium'].includes(this.activeTab);
+        },
+
+        async loadBlogContent() {
+          if (!window.AuthConfig || typeof window.AuthConfig.fetchBlogContent !== 'function') return;
+          try {
+            const data = await window.AuthConfig.fetchBlogContent();
+            if (data && Array.isArray(data.posts) && data.posts.length) {
+              this.blogPosts = data.posts;
+              if (this.blogSelectedPost) {
+                const refreshed = this.blogPosts.find(post => post.slug === this.blogSelectedPost.slug);
+                if (refreshed) this.blogSelectedPost = refreshed;
+              }
+            }
+            if (data && data.ads && typeof data.ads === 'object') {
+              this.blogAds = data.ads;
+            }
+          } catch (e) {}
+        },
+
+        blogAd(slotKey) {
+          const ad = this.blogAds && this.blogAds[slotKey] ? this.blogAds[slotKey] : null;
+          return ad || { key: slotKey, label: '', description: '', imageUrl: '', linkUrl: '', htmlCode: '', enabled: false };
+        },
+
+        blogAdHasCreative(slotKey) {
+          const ad = this.blogAd(slotKey);
+          return !!(ad.enabled && (String(ad.htmlCode || '').trim() !== '' || String(ad.imageUrl || '').trim() !== '' || String(ad.linkUrl || '').trim() !== ''));
+        },
+
+        blogAdHtml(slotKey) {
+          const ad = this.blogAd(slotKey);
+          if (!ad.enabled) return '';
+          const htmlCode = String(ad.htmlCode || '').trim();
+          if (htmlCode !== '') return htmlCode;
+          const imageUrl = String(ad.imageUrl || '').trim();
+          const linkUrl = String(ad.linkUrl || '').trim();
+          const label = String(ad.label || '').trim();
+          if (!imageUrl && !linkUrl) return '';
+          const inner = imageUrl
+            ? `<img src="${this.escapeAttr(imageUrl)}" alt="${this.escapeAttr(label || 'Iklan')}" class="mx-auto max-h-40 w-auto rounded-lg">`
+            : `<span class="text-sm font-bold text-indigo-700">${this.escapeHtml(label || 'Kunjungi sponsor')}</span>`;
+          if (linkUrl) {
+            return `<a href="${this.escapeAttr(linkUrl)}" target="_blank" rel="noopener sponsored" class="inline-block hover:opacity-90 transition">${inner}</a>`;
+          }
+          return inner;
+        },
+
+        escapeHtml(value) {
+          return String(value || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+        },
+
+        escapeAttr(value) {
+          return this.escapeHtml(value);
+        },
+
+        filteredBlogPosts() {
+          if (this.blogFilter === 'all') return this.blogPosts;
+          return this.blogPosts.filter(post => post.type === this.blogFilter);
+        },
+
+        openBlogPost(post) {
+          this.blogSelectedPost = post;
+          this.blogView = 'detail';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        backToBlog() {
+          this.blogView = 'index';
+          this.blogSelectedPost = null;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+
+        async submitBlogLead() {
+          this.blogLeadMessage = '';
+          this.blogLeadError = '';
+          const email = String(this.blogLeadEmail || '').trim().toLowerCase();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            this.blogLeadError = 'Masukkan alamat email yang valid.';
+            return;
+          }
+          if (!window.AuthConfig || typeof window.AuthConfig.submitBlogLead !== 'function') {
+            this.blogLeadError = 'Layanan lead belum tersedia.';
+            return;
+          }
+          try {
+            await window.AuthConfig.submitBlogLead(email, 'blog_lead_magnet');
+            this.blogLeadEmail = '';
+            this.blogLeadMessage = 'Terima kasih! Email kamu sudah tersimpan. Checklist aksi 7 hari akan dikirim ke email tersebut.';
+            this.trackEvent('blog_lead_submitted', {});
+          } catch (err) {
+            this.blogLeadError = err.message || 'Gagal menyimpan email. Coba lagi beberapa saat.';
+          }
         },
 
         handleUrlParams() {
@@ -329,12 +514,14 @@
               }
               this.memberUser = null;
               this.isPremium = false;
+              this.syncLoginFlags();
               this.handlePendingUrlNotices(false);
               return false;
             }
             this.memberUser = me.user;
             this.isPremium = me.user.plan === 'premium';
             await this.loadServerState();
+            this.syncLoginFlags();
             this.handlePendingUrlNotices(true);
             return true;
           } catch (err) {
@@ -384,7 +571,8 @@
               commission: state.affiliate.commission || 0
             };
           }
-          this.applyBusinessProfile();
+          this.applyBusinessProfile(true);
+          this.syncLoginFlags();
         },
 
         async syncGuestDataToServer() {
@@ -412,6 +600,8 @@
             this.memberUser = me.user;
             this.isPremium = me.user.plan === 'premium';
           }
+          this.syncLoginFlags();
+          this.loadAiOutputsBab();
           await this.loadServerState();
         },
 
@@ -491,7 +681,10 @@
           this.premiumList.forEach(item => items.push(item));
           items.forEach(item => {
             if (item.fields) {
-              Object.keys(item.fields).forEach(key => { item.fields[key].value = ''; });
+              Object.keys(item.fields).forEach(key => {
+                item.fields[key].value = '';
+                delete item.fields[key].__autoValue;
+              });
             }
             if (item.result !== undefined) {
               item.result = null;
@@ -504,10 +697,13 @@
           this.businessProfile = {
             namaBisnis: '',
             jenisUsaha: '',
+            produkUtama: '',
             lokasi: '',
             targetPembeli: '',
-            produkUtama: '',
-            toneKomunikasi: ''
+            hargaJual: '',
+            keunggulan: '',
+            toneKomunikasi: '',
+            channel: ''
           };
           this.diagnosisResult = null;
           this.currentPhase = null;
@@ -516,6 +712,20 @@
           this.affiliateStats = { clicks: 0, signups: 0, premiumReferrals: 0, commission: 0 };
           this.aiOutputs = {};
           this.aiErrors = {};
+          this.aiOutputsBab = {
+            bab1: { text: '', savedAt: null },
+            bab2: { text: '', savedAt: null },
+            bab3: { text: '', savedAt: null },
+            bab4: { text: '', savedAt: null },
+            bab5: { text: '', savedAt: null }
+          };
+          this.copiedArchivedKey = null;
+          this.showAiKeyModal = false;
+          this.aiKeyInput = '';
+          this.aiKeySaving = false;
+          this.aiKeyError = '';
+          this.aiKeyNotice = '';
+          this.promptSubTab = 'generator';
           this.clearAllPromptFields();
         },
 
@@ -548,14 +758,35 @@
           } catch (e) {}
         },
 
-        applyBusinessProfile() {
+        matchProfileOption(options, value) {
+          const list = Array.isArray(options) ? options : [];
+          const source = String(value || '').trim().toLowerCase();
+          if (!source || !list.length) return '';
+          for (const option of list) {
+            if (String(option).toLowerCase().trim() === source) return option;
+          }
+          const tokens = source.split(/[,/|&]+|\s+dan\s+|\s+atau\s+/).map(part => part.trim()).filter(Boolean);
+          const candidates = tokens.concat(source.split(/\s+/).filter(word => word.length >= 3 && word !== 'dan' && word !== 'atau'));
+          for (const token of candidates) {
+            for (const option of list) {
+              const normalized = String(option).toLowerCase();
+              if (normalized.includes(token) || token.includes(normalized)) return option;
+            }
+          }
+          return '';
+        },
+
+        applyBusinessProfile(force) {
           const sources = {
             namaBisnis: this.businessProfile.namaBisnis,
             jenisUsaha: this.businessProfile.jenisUsaha,
             lokasi: this.businessProfile.lokasi,
             targetPembeli: this.businessProfile.targetPembeli,
             produkUtama: this.businessProfile.produkUtama,
-            toneKomunikasi: this.businessProfile.toneKomunikasi
+            hargaJual: this.businessProfile.hargaJual,
+            keunggulan: this.businessProfile.keunggulan,
+            toneKomunikasi: this.businessProfile.toneKomunikasi,
+            channel: this.businessProfile.channel
           };
           const items = [];
           this.daftarBab.forEach(bab => bab.prompts.forEach(prompt => items.push(prompt)));
@@ -567,17 +798,270 @@
             if (!item.fields) return;
             Object.keys(item.fields).forEach(fKey => {
               const field = item.fields[fKey];
-              if (field.options || String(field.value || '').trim() !== '') return;
-              Object.keys(this.profileFieldMap).forEach(pKey => {
-                const sourceValue = String(sources[pKey] || '').trim();
-                if (sourceValue !== '' && this.profileFieldMap[pKey].includes(fKey)) {
-                  field.value = sourceValue;
+              const mappedKey = Object.keys(this.profileFieldMap).find(pKey => this.profileFieldMap[pKey].includes(fKey));
+              if (!mappedKey) return;
+              const currentValue = String(field.value || '');
+              const isEmpty = currentValue.trim() === '';
+              const isManualEdit = currentValue.trim() !== '' && field.__autoValue !== undefined && currentValue !== field.__autoValue;
+              const canForceUpdate = !!force && !isManualEdit && field.__autoValue !== undefined && currentValue === field.__autoValue;
+              if (!isEmpty && !canForceUpdate) return;
+              const sourceValue = String(sources[mappedKey] || '').trim();
+
+              if (field.options) {
+                const matchedOption = sourceValue !== '' ? this.matchProfileOption(field.options, sourceValue) : '';
+                if (matchedOption !== '') {
+                  if (currentValue !== matchedOption || field.__autoValue !== matchedOption) {
+                    field.value = matchedOption;
+                    field.__autoValue = matchedOption;
+                    filled++;
+                  }
+                } else if (canForceUpdate) {
+                  field.value = '';
+                  delete field.__autoValue;
                   filled++;
                 }
-              });
+                return;
+              }
+
+              if (sourceValue !== '') {
+                field.value = sourceValue;
+                field.__autoValue = sourceValue;
+                filled++;
+              } else if (canForceUpdate) {
+                field.value = '';
+                delete field.__autoValue;
+                filled++;
+              }
             });
           });
           return filled;
+        },
+
+        loadAiOutputsBab() {
+          const normalized = {};
+          let parsed = null;
+          try {
+            parsed = JSON.parse(localStorage.getItem('ai_outputs_bab') || 'null');
+          } catch (e) {
+            parsed = null;
+          }
+          for (let i = 0; i < this.daftarBab.length; i++) {
+            const key = 'bab' + (i + 1);
+            const entry = parsed && parsed[key] ? parsed[key] : null;
+            if (typeof entry === 'string') {
+              normalized[key] = { text: entry, savedAt: null };
+            } else {
+              normalized[key] = {
+                text: entry && typeof entry.text === 'string' ? entry.text : '',
+                savedAt: entry && entry.savedAt ? String(entry.savedAt) : null
+              };
+            }
+          }
+          this.aiOutputsBab = normalized;
+        },
+
+        isAiOutputSaved(key) {
+          const entry = this.aiOutputsBab[key];
+          return !!(entry && String(entry.text || '').trim() !== '' && entry.savedAt);
+        },
+
+        aiOutputSavedAt(key) {
+          const entry = this.aiOutputsBab[key];
+          if (!entry || !entry.savedAt) return '';
+          const d = new Date(entry.savedAt);
+          if (isNaN(d.getTime())) return String(entry.savedAt);
+          try {
+            return d.toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+          } catch (e) {
+            return String(entry.savedAt);
+          }
+        },
+
+        saveAiOutput(key) {
+          const entry = this.aiOutputsBab[key] || { text: '', savedAt: null };
+          const text = String(entry.text || '');
+          if (text.trim() === '') {
+            alert('Paste output AI terlebih dahulu sebelum menyimpan.');
+            return;
+          }
+          this.aiOutputsBab = Object.assign({}, this.aiOutputsBab, {
+            [key]: { text: text, savedAt: new Date().toISOString() }
+          });
+          try {
+            localStorage.setItem('ai_outputs_bab', JSON.stringify(this.aiOutputsBab));
+          } catch (e) {}
+          this.trackEvent('ai_output_saved', { bab: key });
+        },
+
+        clearAiOutput(key) {
+          this.aiOutputsBab = Object.assign({}, this.aiOutputsBab, {
+            [key]: { text: '', savedAt: null }
+          });
+          try {
+            localStorage.setItem('ai_outputs_bab', JSON.stringify(this.aiOutputsBab));
+          } catch (e) {}
+          if (this.copiedArchivedKey === key) {
+            this.copiedArchivedKey = null;
+          }
+        },
+
+        copyArchivedOutput(key) {
+          const entry = this.aiOutputsBab[key];
+          if (!entry || !entry.text) return;
+          const onCopied = () => {
+            this.copiedArchivedKey = key;
+            setTimeout(() => {
+              if (this.copiedArchivedKey === key) this.copiedArchivedKey = null;
+            }, 2000);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(entry.text).then(onCopied).catch(() => this.fallbackCopy(entry.text, onCopied));
+          } else {
+            this.fallbackCopy(entry.text, onCopied);
+          }
+        },
+
+        dashboardReadiness() {
+          return this.overallProgress();
+        },
+
+        dashboardStatusLabel() {
+          const score = this.dashboardReadiness();
+          if (score >= 70) return 'TERARAH';
+          if (score >= 35) return 'BERKEMBANG';
+          return 'MULAI';
+        },
+
+        dashboardRingDash() {
+          return (2 * Math.PI * 46).toFixed(2);
+        },
+
+        dashboardRingOffset() {
+          return (2 * Math.PI * 46 * (1 - this.dashboardReadiness() / 100)).toFixed(2);
+        },
+
+        dashboardCompletedCount() {
+          return this.completedActionableCount();
+        },
+
+        dashboardRemainingCount() {
+          return Math.max(0, this.totalActionableCount() - this.completedActionableCount());
+        },
+
+        phaseStepDone(phase) {
+          return this.phaseActionableSteps(phase).filter(step => this.isStepDone(step.id)).length;
+        },
+
+        phaseStepTotal(phase) {
+          return this.phaseActionableSteps(phase).length;
+        },
+
+        currentPhaseDoneCount() {
+          const info = this.currentPhaseInfo();
+          return info ? this.phaseStepDone(info) : 0;
+        },
+
+        currentPhaseTotalCount() {
+          const info = this.currentPhaseInfo();
+          return info ? this.phaseStepTotal(info) : 0;
+        },
+
+        currentPhasePercent() {
+          const info = this.currentPhaseInfo();
+          return info ? this.phaseProgress(info) : 0;
+        },
+
+        dashboardCurrentPhaseInfo() {
+          const phases = this.roadmapPhases || [];
+          for (const phase of phases) {
+            const steps = this.phaseActionableSteps(phase);
+            if (steps.some(step => !this.isStepDone(step.id))) return phase;
+          }
+          return phases[phases.length - 1] || null;
+        },
+
+        dashboardCurrentPhaseId() {
+          const info = this.dashboardCurrentPhaseInfo();
+          return info ? info.id : null;
+        },
+
+        dashboardCurrentPhaseDoneCount() {
+          const info = this.dashboardCurrentPhaseInfo();
+          return info ? this.phaseStepDone(info) : 0;
+        },
+
+        dashboardCurrentPhaseTotalCount() {
+          const info = this.dashboardCurrentPhaseInfo();
+          return info ? this.phaseStepTotal(info) : 0;
+        },
+
+        dashboardCurrentPhasePercent() {
+          const info = this.dashboardCurrentPhaseInfo();
+          return info ? this.phaseProgress(info) : 0;
+        },
+
+        findRoadmapStep(stepId) {
+          for (const phase of this.roadmapPhases) {
+            for (const step of phase.steps) {
+              if (step.id === stepId) {
+                return { step: step, phase: phase };
+              }
+            }
+          }
+          return null;
+        },
+
+        completedRoadmapItems() {
+          const items = [];
+          this.completedSteps.forEach(stepId => {
+            const found = this.findRoadmapStep(stepId);
+            if (found) items.push(found);
+          });
+          return items.slice(-2).reverse();
+        },
+
+        nextRoadmapItems() {
+          const items = [];
+          const completedSet = new Set(this.completedSteps);
+          for (const phase of this.roadmapPhases) {
+            for (const step of phase.steps) {
+              if (step.type === 'coming' || completedSet.has(step.id)) continue;
+              items.push({ step: step, phase: phase });
+              if (items.length >= 2) return items;
+            }
+          }
+          return items;
+        },
+
+        async saveDashboardProfile() {
+          if (this.profileSaving) return;
+          this.profileSaving = true;
+          this.profileError = '';
+          const profileKeys = ['namaBisnis', 'jenisUsaha', 'produkUtama', 'lokasi', 'targetPembeli', 'hargaJual', 'keunggulan', 'toneKomunikasi', 'channel'];
+          const cleaned = {};
+          profileKeys.forEach(key => { cleaned[key] = String(this.businessProfile[key] || '').trim(); });
+          this.businessProfile = Object.assign({}, this.businessProfile, cleaned);
+          try {
+            if (this.memberUser && window.AuthConfig) {
+              const saved = await window.AuthConfig.saveProfile(this.businessProfile);
+              if (saved) {
+                this.businessProfile = Object.assign({}, this.businessProfile, saved);
+              }
+            } else if (window.AuthConfig) {
+              window.AuthConfig.cacheProfile(this.businessProfile);
+            } else {
+              localStorage.setItem('umkm_business_profile', JSON.stringify(this.businessProfile));
+            }
+            this.syncLoginFlags();
+            const filled = this.applyBusinessProfile(true);
+            this.profileSavedToast = true;
+            setTimeout(() => { this.profileSavedToast = false; }, 3000);
+            this.trackEvent('business_profile_saved', { filled_fields: filled, source: 'dashboard' });
+          } catch (err) {
+            this.profileError = err.message || 'Gagal menyimpan profil ke server.';
+          } finally {
+            this.profileSaving = false;
+          }
         },
 
         openProfileModal() {
@@ -602,7 +1086,8 @@
             if (saved) {
               this.businessProfile = Object.assign({}, this.businessProfile, saved);
             }
-            const filled = this.applyBusinessProfile();
+            this.syncLoginFlags();
+            const filled = this.applyBusinessProfile(true);
             this.showProfileModal = false;
             this.profileSavedToast = true;
             setTimeout(() => { this.profileSavedToast = false; }, 3000);
@@ -628,6 +1113,38 @@
           this.diagnosisAnswers = this.diagnosisQuestions.map(() => null);
           this.diagnosisStep = 0;
           this.showDiagnosisModal = true;
+        },
+
+        async resetAndStartDiagnosis() {
+          this.diagnosisResult = null;
+          this.currentPhase = null;
+          this.diagnosisAnswers = this.diagnosisQuestions.map(() => null);
+          this.diagnosisStep = 0;
+          this.completedSteps = [];
+          try {
+            localStorage.removeItem('umkm_diagnosis');
+            localStorage.removeItem('umkm_roadmap_progress');
+          } catch (e) {}
+          if (this.memberUser && window.AuthConfig) {
+            const requests = [];
+            if (typeof window.AuthConfig.resetDiagnosis === 'function') requests.push(window.AuthConfig.resetDiagnosis());
+            if (typeof window.AuthConfig.saveProgress === 'function') requests.push(window.AuthConfig.saveProgress([]));
+            try {
+              await Promise.all(requests);
+            } catch (err) {
+              this.stateError = err.message || 'Gagal mereset data fase di server.';
+            }
+          }
+          this.showDiagnosisModal = true;
+          this.trackEvent('diagnosis_restarted', {});
+        },
+
+        handleDiagnosisAction() {
+          if (this.currentPhase) {
+            this.resetAndStartDiagnosis();
+          } else {
+            this.openDiagnosisModal();
+          }
         },
 
         nextDiagnosisStep() {
@@ -797,6 +1314,11 @@
           this.showUnlockModal = true;
         },
 
+        openRoadmapRegister() {
+          this.rememberPendingTarget({ tab: 'roadmap' });
+          this.openAuthModal('member', 'register', 'Daftar atau masuk dulu untuk membuka Roadmap.');
+        },
+
         setAuthMode(mode) {
           this.authMode = mode;
           this.authError = '';
@@ -815,6 +1337,7 @@
             });
             this.memberUser = user;
             this.isPremium = user.plan === 'premium';
+            this.syncLoginFlags();
             this.loginForm.password = '';
             await this.afterAuthSuccess();
             this.trackEvent('member_login', { email: user.email });
@@ -840,6 +1363,7 @@
             const user = result.user;
             this.memberUser = user;
             this.isPremium = user.plan === 'premium';
+            this.syncLoginFlags();
             this.registerForm.password = '';
             const mailNotice = result.verificationEmailSent
               ? (result.mailMode === 'log'
@@ -865,6 +1389,7 @@
           this.clearStoredPendingTarget();
           this.memberUser = null;
           this.isPremium = false;
+          this.syncLoginFlags();
           this.authError = '';
           this.authNotice = '';
           this.memberSubTab = 'summary';
@@ -872,7 +1397,7 @@
           this.authMode = 'login';
           this.showUnlockModal = false;
           this.showResetModal = false;
-          if (['prompts', 'bonus', 'premium'].includes(this.activeTab)) {
+          if (['dashboard', 'prompts', 'bonus', 'premium', 'roadmap'].includes(this.activeTab)) {
             this.activeTab = 'home';
           }
           this.trackEvent('member_logout', {});
@@ -1049,7 +1574,7 @@
             this.openAuthModal('member', 'register', 'Daftar gratis dulu untuk mulai Diagnosis Bisnis 1 Menit.');
             return;
           }
-          this.openDiagnosisModal();
+          this.handleDiagnosisAction();
         },
 
         activeAiProvider() {
@@ -1059,6 +1584,89 @@
         aiProviderMissingKey() {
           const provider = this.activeAiProvider();
           return !!(provider && provider.configured === false);
+        },
+
+        openAiKeyModal() {
+          if (!this.memberUser) {
+            this.openAuthModal('member', 'register', 'Daftar dulu untuk mengatur API Key AI.');
+            return;
+          }
+          if (!this.isEmailVerified()) {
+            this.openAuthModal('member', null, 'Verifikasi email dulu untuk mengatur API Key AI.');
+            return;
+          }
+          if (!this.isPremium) {
+            this.openAuthModal('payment');
+            this.authNotice = 'Pengaturan API Key AI khusus pengguna Premium.';
+            return;
+          }
+          this.aiKeyInput = '';
+          this.aiKeyError = '';
+          this.aiKeyNotice = '';
+          this.showAiKeyModal = true;
+          this.refreshAiKeyStatus();
+        },
+
+        closeAiKeyModal() {
+          this.showAiKeyModal = false;
+          this.aiKeyInput = '';
+          this.aiKeyError = '';
+          this.aiKeyNotice = '';
+        },
+
+        async refreshAiKeyStatus() {
+          if (!window.AuthConfig || typeof window.AuthConfig.fetchAiKeyStatus !== 'function') return;
+          try {
+            const data = await window.AuthConfig.fetchAiKeyStatus();
+            if (Array.isArray(data.providers)) {
+              this.applyAiProviders(data.providers);
+            }
+          } catch (err) {
+            this.aiKeyError = err.message || 'Gagal memuat status API Key AI.';
+          }
+        },
+
+        async saveAiKeyUser() {
+          if (this.aiKeySaving || !window.AuthConfig) return;
+          this.aiKeyError = '';
+          this.aiKeyNotice = '';
+          const apiKey = String(this.aiKeyInput || '').trim();
+          if (apiKey.length < 8) {
+            this.aiKeyError = 'Masukkan API key yang valid (minimal 8 karakter).';
+            return;
+          }
+          this.aiKeySaving = true;
+          try {
+            const data = await window.AuthConfig.saveAiKey(this.aiProvider, apiKey);
+            if (Array.isArray(data.providers)) {
+              this.applyAiProviders(data.providers);
+            }
+            this.aiKeyInput = '';
+            this.aiKeyNotice = data.message || 'API key berhasil disimpan.';
+          } catch (err) {
+            this.aiKeyError = err.message || 'Gagal menyimpan API key.';
+          } finally {
+            this.aiKeySaving = false;
+          }
+        },
+
+        async deleteAiKeyUser() {
+          if (this.aiKeySaving || !window.AuthConfig) return;
+          if (!window.confirm('Hapus API key AI milikmu untuk provider ini?')) return;
+          this.aiKeyError = '';
+          this.aiKeyNotice = '';
+          this.aiKeySaving = true;
+          try {
+            const data = await window.AuthConfig.deleteAiKey(this.aiProvider);
+            if (Array.isArray(data.providers)) {
+              this.applyAiProviders(data.providers);
+            }
+            this.aiKeyNotice = data.message || 'API key dihapus.';
+          } catch (err) {
+            this.aiKeyError = err.message || 'Gagal menghapus API key.';
+          } finally {
+            this.aiKeySaving = false;
+          }
         },
 
         async runAi(key, promptItem) {
@@ -1130,6 +1738,11 @@
         },
 
         switchTab(tab) {
+          if ((tab === 'dashboard' || tab === 'roadmap') && !this.memberUser) {
+            this.rememberPendingTarget({ tab: tab });
+            this.openAuthModal('member', 'register', tab === 'dashboard' ? 'Daftar atau masuk dulu untuk membuka Dashboard.' : 'Daftar atau masuk dulu untuk membuka Roadmap.');
+            return;
+          }
           const gatedTabs = ['prompts', 'bonus', 'premium'];
           if (gatedTabs.includes(tab)) {
             if (!this.memberUser) {
@@ -1145,6 +1758,9 @@
           }
           this.activeTab = tab;
           this.copiedPromptIdx = null;
+          if (['prompts', 'bonus', 'premium'].includes(tab)) {
+            this.applyBusinessProfile();
+          }
         },
 
         toggleCaraPakai() {
@@ -1196,9 +1812,10 @@
                 fields: {
                   jenisUsaha: { label: "Jenis Usaha", placeholder: "misal: Katering Harian", value: "" },
                   produkUnggulan: { label: "Produk/Layanan Unggulan", placeholder: "misal: Paket Makan Siang Kantor", value: "" },
+                  keunggulan: { label: "Keunggulan Utama / USP (jika ada)", placeholder: "misal: Bumbu rahasia keluarga, antar cepat 30 menit", value: "" },
                   pesaingUtama: { label: "Pesaing Utama", placeholder: "misal: Katering sekitar kantor, warteg", value: "" }
                 },
-                template: "Saya memiliki usaha {jenisUsaha} dengan produk unggulan {produkUnggulan}. Pesaing utama saya adalah {pesaingUtama}. Bantu saya menemukan keunggulan kompetitif yang sulit ditiru pesaing:\n1. Analisis kekuatan dan kelemahan pesaing\n2. Identifikasi pembeda unik usaha saya\n3. Strategi positioning yang tepat\n4. Cara mengkomunikasikan keunggulan ke pelanggan\n5. Hal yang harus dihindari agar tidak sekadar perang harga."
+                template: "Saya memiliki usaha {jenisUsaha} dengan produk unggulan {produkUnggulan}. Keunggulan utama yang sudah saya miliki: {keunggulan}. Pesaing utama saya adalah {pesaingUtama}. Bantu saya menemukan keunggulan kompetitif yang sulit ditiru pesaing:\n1. Analisis kekuatan dan kelemahan pesaing\n2. Identifikasi pembeda unik usaha saya\n3. Strategi positioning yang tepat\n4. Cara mengkomunikasikan keunggulan ke pelanggan\n5. Hal yang harus dihindari agar tidak sekadar perang harga."
               }
             ]
           },
@@ -1480,11 +2097,13 @@
           if (pItem.fields) {
             for (let key in pItem.fields) {
               pItem.fields[key].value = '';
+              delete pItem.fields[key].__autoValue;
             }
           }
           if (pItem.result !== undefined) {
             pItem.result = null;
           }
+          this.applyBusinessProfile();
         },
 
         calculateHPP(bItem) {

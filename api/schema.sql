@@ -4,9 +4,12 @@ CREATE TABLE IF NOT EXISTS users (
     email VARCHAR(190) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     plan ENUM('free', 'premium') NOT NULL DEFAULT 'free',
+    role ENUM('member', 'admin') NOT NULL DEFAULT 'member',
+    status ENUM('active', 'suspended') NOT NULL DEFAULT 'active',
     referral_code VARCHAR(32) NOT NULL,
     referred_by_code VARCHAR(32) NULL,
     email_verified_at TIMESTAMP NULL DEFAULT NULL,
+    last_login_at TIMESTAMP NULL DEFAULT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -36,6 +39,9 @@ CREATE TABLE IF NOT EXISTS business_profiles (
     lokasi VARCHAR(150) NOT NULL DEFAULT '',
     target_pembeli VARCHAR(255) NOT NULL DEFAULT '',
     produk_utama VARCHAR(255) NOT NULL DEFAULT '',
+    harga_jual VARCHAR(100) NOT NULL DEFAULT '',
+    keunggulan VARCHAR(255) NOT NULL DEFAULT '',
+    channel VARCHAR(150) NOT NULL DEFAULT '',
     tone_komunikasi VARCHAR(100) NOT NULL DEFAULT '',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id),
@@ -80,4 +86,123 @@ CREATE TABLE IF NOT EXISTS affiliate_clicks (
     PRIMARY KEY (id),
     KEY idx_affiliate_clicks_ref (ref_code),
     KEY idx_affiliate_clicks_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS activation_codes (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code VARCHAR(64) NOT NULL,
+    label VARCHAR(150) NOT NULL DEFAULT '',
+    max_uses INT UNSIGNED NOT NULL DEFAULT 0,
+    used_count INT UNSIGNED NOT NULL DEFAULT 0,
+    active TINYINT(1) NOT NULL DEFAULT 1,
+    expires_at DATETIME NULL DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_activation_codes_code (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS activation_redemptions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    code_id INT UNSIGNED NULL DEFAULT NULL,
+    user_id INT UNSIGNED NOT NULL,
+    code_used VARCHAR(64) NOT NULL,
+    redeemed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_activation_redemptions_user (user_id, redeemed_at),
+    KEY idx_activation_redemptions_code (code_id, redeemed_at),
+    CONSTRAINT fk_activation_redemptions_code FOREIGN KEY (code_id) REFERENCES activation_codes (id) ON DELETE SET NULL,
+    CONSTRAINT fk_activation_redemptions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS blog_posts (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    slug VARCHAR(190) NOT NULL,
+    type ENUM('artikel', 'event') NOT NULL DEFAULT 'artikel',
+    label VARCHAR(80) NOT NULL DEFAULT '',
+    title VARCHAR(255) NOT NULL,
+    excerpt VARCHAR(500) NOT NULL DEFAULT '',
+    body MEDIUMTEXT NOT NULL,
+    date_label VARCHAR(100) NOT NULL DEFAULT '',
+    read_time VARCHAR(50) NOT NULL DEFAULT '',
+    event_date VARCHAR(120) NOT NULL DEFAULT '',
+    event_location VARCHAR(150) NOT NULL DEFAULT '',
+    icon VARCHAR(100) NOT NULL DEFAULT 'fa-solid fa-newspaper',
+    cover_image VARCHAR(500) NOT NULL DEFAULT '',
+    status ENUM('draft', 'published') NOT NULL DEFAULT 'draft',
+    is_featured TINYINT(1) NOT NULL DEFAULT 0,
+    published_at DATETIME NULL DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_blog_posts_slug (slug),
+    KEY idx_blog_posts_status_published (status, published_at),
+    KEY idx_blog_posts_type (type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS blog_leads (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    email VARCHAR(190) NOT NULL,
+    source VARCHAR(100) NOT NULL DEFAULT 'blog_lead_magnet',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_blog_leads_email (email),
+    KEY idx_blog_leads_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS blog_ad_slots (
+    slot_key VARCHAR(64) NOT NULL,
+    label VARCHAR(150) NOT NULL DEFAULT '',
+    description VARCHAR(255) NOT NULL DEFAULT '',
+    image_url VARCHAR(500) NOT NULL DEFAULT '',
+    link_url VARCHAR(500) NOT NULL DEFAULT '',
+    html_code MEDIUMTEXT NULL,
+    enabled TINYINT(1) NOT NULL DEFAULT 0,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (slot_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS affiliate_payouts (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    affiliate_user_id INT UNSIGNED NOT NULL,
+    referred_user_id INT UNSIGNED NOT NULL,
+    amount INT UNSIGNED NOT NULL DEFAULT 0,
+    status ENUM('unpaid', 'paid') NOT NULL DEFAULT 'unpaid',
+    note VARCHAR(255) NOT NULL DEFAULT '',
+    paid_at DATETIME NULL DEFAULT NULL,
+    created_by INT UNSIGNED NULL DEFAULT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_affiliate_payouts_referred (referred_user_id),
+    KEY idx_affiliate_payouts_affiliate (affiliate_user_id, status),
+    KEY idx_affiliate_payouts_status (status, paid_at),
+    CONSTRAINT fk_affiliate_payouts_affiliate FOREIGN KEY (affiliate_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_affiliate_payouts_referred FOREIGN KEY (referred_user_id) REFERENCES users (id) ON DELETE CASCADE,
+    CONSTRAINT fk_affiliate_payouts_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS admin_audit_logs (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    admin_id INT UNSIGNED NULL DEFAULT NULL,
+    action VARCHAR(64) NOT NULL,
+    target_type VARCHAR(32) NULL DEFAULT NULL,
+    target_id VARCHAR(64) NULL DEFAULT NULL,
+    meta JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_admin_audit_admin_created (admin_id, created_at),
+    KEY idx_admin_audit_action_created (action, created_at),
+    CONSTRAINT fk_admin_audit_admin FOREIGN KEY (admin_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_api_keys (
+    user_id INT UNSIGNED NOT NULL,
+    provider VARCHAR(32) NOT NULL,
+    key_encrypted MEDIUMTEXT NOT NULL,
+    key_last4 VARCHAR(8) NOT NULL DEFAULT '',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, provider),
+    CONSTRAINT fk_user_api_keys_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

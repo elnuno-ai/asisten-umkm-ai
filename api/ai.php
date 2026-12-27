@@ -97,9 +97,14 @@ if (!isset($providers[$providerId]) || empty($providers[$providerId]['enabled'])
 }
 $provider = $providers[$providerId];
 $label = (string) ($provider['label'] ?? ucfirst($providerId));
-if (empty($provider['api_key'])) {
-    json_error('API key ' . $label . ' belum diatur di server (api/config.php).', 503, ['code' => 'ai_key_missing']);
+$userApiKey = get_user_api_key((int) $user['id'], $providerId);
+$serverApiKey = trim((string) ($provider['api_key'] ?? ''));
+$apiKey = ($userApiKey !== null && $userApiKey !== '') ? $userApiKey : $serverApiKey;
+if ($apiKey === '') {
+    json_error('API key ' . $label . ' belum tersedia. Atur API Key AI kamu lewat tombol API Key (khusus Premium) atau isi api/config.php.', 503, ['code' => 'ai_key_missing']);
 }
+$provider['api_key'] = $apiKey;
+$keySource = ($userApiKey !== null && $userApiKey !== '') ? 'user' : 'server';
 
 $pdo = db();
 $maxPerHour = (int) (app_config()['ai']['max_per_hour'] ?? 30);
@@ -134,4 +139,5 @@ json_response([
     'provider' => $providerId,
     'model' => $model,
     'text' => $text,
+    'keySource' => $keySource,
 ]);

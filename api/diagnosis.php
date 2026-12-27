@@ -7,6 +7,13 @@ require_method('POST');
 $user = require_user();
 $data = request_json();
 
+if (!empty($data['reset'])) {
+    $pdo = db();
+    $stmt = $pdo->prepare('DELETE FROM diagnosis_results WHERE user_id = ?');
+    $stmt->execute([$user['id']]);
+    json_response(['ok' => true, 'diagnosis' => null]);
+}
+
 $optionScores = [
     [0, 1, 2, 3],
     [0, 1, 2],

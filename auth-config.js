@@ -211,6 +211,13 @@
     });
   }
 
+  function resetDiagnosis() {
+    return apiRequest('diagnosis.php', { method: 'POST', body: { reset: true } }).then(function (data) {
+      safeRemove(STORAGE_KEYS.diagnosis);
+      return data;
+    });
+  }
+
   function saveProgress(completedSteps) {
     var steps = Array.isArray(completedSteps) ? completedSteps : [];
     return apiRequest('progress.php', { method: 'POST', body: { completedSteps: steps } }).then(function (data) {
@@ -244,6 +251,26 @@
 
   function runAi(provider, prompt) {
     return apiRequest('ai.php', { method: 'POST', body: { provider: provider, prompt: prompt } });
+  }
+
+  function fetchAiKeyStatus() {
+    return apiRequest('ai_key.php');
+  }
+
+  function saveAiKey(provider, apiKey) {
+    return apiRequest('ai_key.php', { method: 'POST', body: { action: 'save', provider: provider, apiKey: apiKey } });
+  }
+
+  function deleteAiKey(provider) {
+    return apiRequest('ai_key.php', { method: 'POST', body: { action: 'delete', provider: provider } });
+  }
+
+  function fetchBlogContent() {
+    return apiRequest('blog.php');
+  }
+
+  function submitBlogLead(email, source) {
+    return apiRequest('lead.php', { method: 'POST', body: { email: email, source: source || 'blog_lead_magnet' } });
   }
 
   function getPaymentUrl() {
@@ -284,12 +311,18 @@
     fetchState: fetchState,
     saveProfile: saveProfile,
     saveDiagnosis: saveDiagnosis,
+    resetDiagnosis: resetDiagnosis,
     saveProgress: saveProgress,
     activateCode: activateCode,
     resendVerification: resendVerification,
     requestPasswordReset: requestPasswordReset,
     resetPassword: resetPassword,
     runAi: runAi,
+    fetchAiKeyStatus: fetchAiKeyStatus,
+    saveAiKey: saveAiKey,
+    deleteAiKey: deleteAiKey,
+    fetchBlogContent: fetchBlogContent,
+    submitBlogLead: submitBlogLead,
     getPaymentUrl: getPaymentUrl,
     cacheProfile: cacheProfile,
     cacheDiagnosis: cacheDiagnosis,

@@ -134,7 +134,7 @@ function current_user(): ?array {
     if (!$userId) {
         return null;
     }
-    $stmt = db()->prepare('SELECT id, name, email, plan, referral_code, referred_by_code, email_verified_at, created_at FROM users WHERE id = ? LIMIT 1');
+    $stmt = db()->prepare("SELECT id, name, email, plan, referral_code, referred_by_code, email_verified_at, created_at FROM users WHERE id = ? AND status = 'active' LIMIT 1");
     $stmt->execute([(int) $userId]);
     $row = $stmt->fetch();
     if (!$row) {
@@ -185,6 +185,84 @@ function ai_providers_public(): array {
     return $result;
 }
 
+function app_secret_key(): string {
+    $secret = trim((string) (app_config()['security']['secret_key'] ?? ''));
+    if ($secret === '') {
+        $secret = 'bisnisasisten-local-secret-key-2026';
+    }
+    return hash('sha256', $secret, true);
+}
+
+function encrypt_secret(string $plain): string {
+    if (!function_exists('openssl_encrypt')) {
+        throw new RuntimeException('Ekstensi OpenSSL PHP diperlukan untuk menyimpan API key.');
+    }
+    $iv = random_bytes(12);
+    $tag = '';
+    $cipher = openssl_encrypt($plain, 'aes-256-gcm', app_secret_key(), OPENSSL_RAW_DATA, $iv, $tag, '', 16);
+    if ($cipher === false) {
+        throw new RuntimeException('Gagal mengenkripsi API key.');
+    }
+    return base64_encode($iv . $tag . $cipher);
+}
+
+function decrypt_secret(string $encoded): string {
+    if (!function_exists('openssl_decrypt')) {
+        return '';
+    }
+    $raw = base64_decode($encoded, true);
+    if ($raw === false || strlen($raw) < 28) {
+        return '';
+    }
+    $iv = substr($raw, 0, 12);
+    $tag = substr($raw, 12, 16);
+    $cipher = substr($raw, 28);
+    $plain = openssl_decrypt($cipher, 'aes-256-gcm', app_secret_key(), OPENSSL_RAW_DATA, $iv, $tag);
+    return $plain === false ? '' : $plain;
+}
+
+function get_user_api_key(int $userId, string $provider): ?string {
+    $stmt = db()->prepare('SELECT key_encrypted FROM user_api_keys WHERE user_id = ? AND provider = ? LIMIT 1');
+    $stmt->execute([$userId, $provider]);
+    $encrypted = $stmt->fetchColumn();
+    if (!$encrypted) {
+        return null;
+    }
+    $plain = decrypt_secret((string) $encrypted);
+    return $plain !== '' ? $plain : null;
+}
+
+function ai_providers_for_user(?int $userId = null): array {
+    $providers = app_config()['ai']['providers'] ?? [];
+    $userKeys = [];
+    if ($userId !== null) {
+        $stmt = db()->prepare('SELECT provider, key_last4 FROM user_api_keys WHERE user_id = ?');
+        $stmt->execute([$userId]);
+        foreach ($stmt->fetchAll() as $row) {
+            $userKeys[(string) $row['provider']] = (string) $row['key_last4'];
+        }
+    }
+    $result = [];
+    foreach ($providers as $id => $provider) {
+        if (empty($provider['enabled'])) {
+            continue;
+        }
+        $providerId = (string) $id;
+        $serverConfigured = !empty($provider['api_key']);
+        $hasUserKey = array_key_exists($providerId, $userKeys);
+        $result[] = [
+            'id' => $providerId,
+            'label' => (string) ($provider['label'] ?? ucfirst($providerId)),
+            'model' => (string) ($provider['model'] ?? ''),
+            'configured' => $serverConfigured || $hasUserKey,
+            'serverConfigured' => $serverConfigured,
+            'userKeyConfigured' => $hasUserKey,
+            'userKeyLast4' => $hasUserKey ? $userKeys[$providerId] : '',
+        ];
+    }
+    return $result;
+}
+
 function profile_from_row(?array $row): array {
     if (!$row) {
         return [
@@ -193,7 +271,10 @@ function profile_from_row(?array $row): array {
             'lokasi' => '',
             'targetPembeli' => '',
             'produkUtama' => '',
+            'hargaJual' => '',
+            'keunggulan' => '',
             'toneKomunikasi' => '',
+            'channel' => '',
         ];
     }
     return [
@@ -202,12 +283,15 @@ function profile_from_row(?array $row): array {
         'lokasi' => (string) $row['lokasi'],
         'targetPembeli' => (string) $row['target_pembeli'],
         'produkUtama' => (string) $row['produk_utama'],
+        'hargaJual' => (string) ($row['harga_jual'] ?? ''),
+        'keunggulan' => (string) ($row['keunggulan'] ?? ''),
         'toneKomunikasi' => (string) $row['tone_komunikasi'],
+        'channel' => (string) ($row['channel'] ?? ''),
     ];
 }
 
 function get_profile(int $userId): array {
-    $stmt = db()->prepare('SELECT nama_bisnis, jenis_usaha, lokasi, target_pembeli, produk_utama, tone_komunikasi FROM business_profiles WHERE user_id = ? LIMIT 1');
+    $stmt = db()->prepare('SELECT nama_bisnis, jenis_usaha, lokasi, target_pembeli, produk_utama, harga_jual, keunggulan, channel, tone_komunikasi FROM business_profiles WHERE user_id = ? LIMIT 1');
     $stmt->execute([$userId]);
     return profile_from_row($stmt->fetch() ?: null);
 }
@@ -219,7 +303,10 @@ function build_profile_context(array $profile): string {
         'Lokasi/area' => 'lokasi',
         'Target pembeli' => 'targetPembeli',
         'Produk utama' => 'produkUtama',
+        'Harga jual rata-rata' => 'hargaJual',
+        'Keunggulan utama/USP' => 'keunggulan',
         'Tone komunikasi' => 'toneKomunikasi',
+        'Channel utama/medsos' => 'channel',
     ];
     $lines = [];
     foreach ($fields as $label => $key) {

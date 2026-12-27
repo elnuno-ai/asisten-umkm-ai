@@ -82,39 +82,17 @@
   <nav class="bg-white border-b border-slate-200 sticky top-[64px] sm:top-[72px] z-40 shadow-sm">
     <div class="max-w-6xl mx-auto w-full flex overflow-x-auto p-2 space-x-2 no-scrollbar">
       <button @click="switchTab('home')"
-              :class="activeTab === 'home' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+              :class="isHomeGroup() ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
               class="px-4 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
         <i class="fa-solid fa-compass"></i>
         <span>Home</span>
       </button>
 
-      <button @click="switchTab('prompts')"
-              :class="activeTab === 'prompts' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+      <button @click="switchTab('blog')"
+              :class="activeTab === 'blog' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
               class="px-4 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
-        <i class="fa-solid fa-wand-magic-sparkles"></i>
-        <span>Prompt Bab 1-5</span>
-      </button>
-
-      <button @click="switchTab('bonus')"
-              :class="activeTab === 'bonus' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-              class="px-4 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
-        <i class="fa-solid fa-gift"></i>
-        <span>Bonus & Tools</span>
-      </button>
-
-      <button @click="switchTab('roadmap')"
-              :class="activeTab === 'roadmap' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-              class="px-4 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
-        <i class="fa-solid fa-map"></i>
-        <span>Roadmap</span>
-        <span x-show="currentPhase" class="w-4 h-4 rounded-full bg-amber-400 text-indigo-900 text-[9px] font-bold flex items-center justify-center shrink-0" x-text="currentPhase"></span>
-      </button>
-
-      <button @click="switchTab('premium')"
-              :class="activeTab === 'premium' ? 'bg-amber-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-              class="px-4 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
-        <i :class="isPremium ? 'fa-solid fa-crown' : 'fa-solid fa-lock'"></i>
-        <span>Premium</span>
+        <i class="fa-solid fa-newspaper"></i>
+        <span>Blog</span>
       </button>
     </div>
   </nav>
@@ -133,6 +111,47 @@
         </button>
       </div>
     </div>
+
+    <!-- TAB HOME: LANDING + WORKSPACE -->
+    <div x-show="isHomeGroup()" x-transition.opacity>
+
+      <!-- Sub-navigasi internal Home (hanya tampil setelah login) -->
+      <div x-show="isLoggedIn" x-cloak class="bg-white border-b border-slate-200">
+        <div class="max-w-6xl mx-auto w-full px-4 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button @click="switchTab('dashboard')"
+                  :class="activeTab === 'dashboard' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                  class="px-3.5 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-chart-pie"></i>
+            <span>Dashboard</span>
+          </button>
+          <button @click="switchTab('roadmap')"
+                  :class="activeTab === 'roadmap' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                  class="px-3.5 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-map"></i>
+            <span>Roadmap</span>
+            <i x-show="!isLoggedIn" class="fa-solid fa-lock text-[10px] text-amber-600" aria-label="Roadmap terkunci"></i>
+            <span x-show="currentPhase" class="w-4 h-4 rounded-full bg-amber-400 text-indigo-900 text-[9px] font-bold flex items-center justify-center shrink-0" x-text="currentPhase"></span>
+          </button>
+          <button @click="switchTab('prompts')"
+                  :class="activeTab === 'prompts' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                  class="px-3.5 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Prompt Bab 1-5</span>
+          </button>
+          <button @click="switchTab('bonus')"
+                  :class="activeTab === 'bonus' ? 'bg-indigo-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                  class="px-3.5 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <i class="fa-solid fa-gift"></i>
+            <span>Bonus & Tools</span>
+          </button>
+          <button @click="switchTab('premium')"
+                  :class="activeTab === 'premium' ? 'bg-amber-600 text-white font-bold' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                  class="px-3.5 py-2 min-h-[44px] shrink-0 rounded-lg text-xs whitespace-nowrap transition flex items-center space-x-1.5">
+            <i :class="isPremium ? 'fa-solid fa-crown' : 'fa-solid fa-lock'"></i>
+            <span>Premium</span>
+          </button>
+        </div>
+      </div>
 
     <!-- TAB 0: HOME (LANDING) -->
     <div x-show="activeTab === 'home'" x-transition.opacity>
@@ -538,22 +557,301 @@
 
     </div>
 
+    <!-- TAB DASHBOARD -->
+    <div x-show="activeTab === 'dashboard'" x-transition.opacity class="max-w-6xl mx-auto w-full px-4 py-6 space-y-6">
+
+      <!-- Profil Usaha / Perusahaan -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Profil Usaha / Perusahaan</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Data ini otomatis mengisi field di Prompt Bab 1-5, Bonus & Tools, dan Premium.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="isLoggedIn ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'" x-text="isLoggedIn ? 'Tersimpan di akun' : 'Mode tamu (tersimpan di browser)'"></span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Bisnis</label>
+            <input type="text" x-model="businessProfile.namaBisnis" placeholder="misal: Dapur Mama Catering"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Jenis Usaha / Niche</label>
+            <input type="text" x-model="businessProfile.jenisUsaha" placeholder="misal: Katering Harian"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Produk / Layanan Utama</label>
+            <input type="text" x-model="businessProfile.produkUtama" placeholder="misal: Paket Makan Siang Kantor"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lokasi / Area Layanan</label>
+            <input type="text" x-model="businessProfile.lokasi" placeholder="misal: Jakarta Selatan"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Target Pembeli</label>
+            <input type="text" x-model="businessProfile.targetPembeli" placeholder="misal: Pekerja kantor & ibu rumah tangga"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Harga Jual Rata-rata / Range Harga</label>
+            <input type="text" x-model="businessProfile.hargaJual" placeholder="misal: Rp 25.000 - Rp 35.000"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Keunggulan Utama / USP</label>
+            <input type="text" x-model="businessProfile.keunggulan" placeholder="misal: Bumbu rahasia keluarga, antar cepat 30 menit"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Channel Utama / Medsos</label>
+            <input type="text" x-model="businessProfile.channel" placeholder="misal: WhatsApp, Instagram, TikTok"
+                   class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tone Komunikasi</label>
+            <select x-model="businessProfile.toneKomunikasi"
+                    class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500 bg-white">
+              <option value="">Pilih tone...</option>
+              <template x-for="tone in toneOptions" :key="tone">
+                <option :value="tone" x-text="tone"></option>
+              </template>
+            </select>
+          </div>
+        </div>
+
+        <p x-show="profileError" x-text="profileError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-[11px] text-rose-700"></p>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <button @click="saveDashboardProfile()" :disabled="profileSaving"
+                  class="min-h-[48px] px-6 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition flex items-center justify-center space-x-2 disabled:opacity-60 shrink-0">
+            <i :class="profileSaving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-floppy-disk'"></i>
+            <span x-text="profileSaving ? 'Menyimpan...' : 'Simpan Perubahan Profil'"></span>
+          </button>
+          <p class="text-[10px] text-slate-400" x-text="isLoggedIn ? 'Perubahan tersimpan ke akun dan langsung tersinkron ke form prompt.' : 'Daftar/masuk agar profil tersimpan di akun dan membuka Roadmap.'"></p>
+        </div>
+      </div>
+
+      <!-- Kartu Utama Dashboard -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-indigo-700 text-white px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center space-x-2.5 min-w-0">
+            <i class="fa-solid fa-chart-pie text-amber-300"></i>
+            <h2 class="font-bold text-sm sm:text-base truncate">Dashboard BisnisAsisten • Profil Aktif</h2>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span x-show="dashboardCurrentPhaseInfo()" class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] font-bold whitespace-nowrap" x-text="'Fase ' + dashboardCurrentPhaseId()"></span>
+            <span class="px-3 py-1 rounded-full text-[10px] font-extrabold tracking-wide whitespace-nowrap"
+                  :class="dashboardStatusLabel() === 'TERARAH' ? 'bg-emerald-500 text-white' : (dashboardStatusLabel() === 'BERKEMBANG' ? 'bg-amber-400 text-slate-900' : 'bg-white/20 text-white')"
+                  x-text="dashboardStatusLabel()"></span>
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+            <!-- Skor Kesiapan Bisnis -->
+            <div class="lg:col-span-5 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4">
+              <div class="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0">
+                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" aria-hidden="true">
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="#E2E8F0" stroke-width="11"></circle>
+                  <circle cx="60" cy="60" r="46" fill="none" stroke="#4F46E5" stroke-width="11" stroke-linecap="round"
+                          :stroke-dasharray="dashboardRingDash()" :stroke-dashoffset="dashboardRingOffset()" class="transition-all duration-500"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span class="text-2xl font-extrabold text-slate-900" x-text="dashboardReadiness() + '%'"></span>
+                  <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Siap</span>
+                </div>
+              </div>
+              <div class="space-y-1.5 text-center sm:text-left">
+                <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Skor Kesiapan Bisnis</p>
+                <p class="text-xs text-slate-600"><span class="font-bold text-emerald-600" x-text="dashboardCompletedCount()"></span> langkah selesai</p>
+                <p class="text-xs text-slate-600"><span class="font-bold text-amber-600" x-text="dashboardRemainingCount()"></span> langkah belum selesai</p>
+                <p class="text-[10px] text-slate-400" x-text="'Total ' + totalActionableCount() + ' langkah di Peta Jalan 4 Fase'"></p>
+              </div>
+            </div>
+
+            <!-- Fase Saat Ini -->
+            <div class="lg:col-span-7 bg-indigo-50 border border-indigo-200 rounded-2xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="space-y-2 min-w-0">
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold tracking-wide">FASE SAAT INI</span>
+                  <h3 class="text-base font-bold text-slate-900" x-text="dashboardCurrentPhaseInfo() ? 'Fase ' + dashboardCurrentPhaseId() + ': ' + dashboardCurrentPhaseInfo().title : 'Belum Ada Data Fase'"></h3>
+                  <p class="text-xs text-slate-600" x-text="dashboardCurrentPhaseInfo() ? dashboardCurrentPhaseInfo().focus : 'Centang langkah di Roadmap untuk mengisi peta bisnis.'"></p>
+                </div>
+                <button @click="handleDiagnosisAction()" class="px-3 py-2 min-h-[40px] bg-white border border-indigo-200 text-indigo-700 text-[11px] font-bold rounded-lg hover:bg-indigo-100 transition shrink-0 flex items-center space-x-1.5">
+                  <i class="fa-solid fa-clipboard-list"></i>
+                  <span x-text="currentPhase ? 'Ulangi Diagnosis' : 'Mulai Diagnosis'"></span>
+                </button>
+              </div>
+              <div class="space-y-1.5" x-show="dashboardCurrentPhaseInfo()">
+                <div class="flex items-center justify-between text-[11px] text-indigo-700">
+                  <span>Progress fase</span>
+                  <span class="font-bold" x-text="dashboardCurrentPhaseDoneCount() + ' dari ' + dashboardCurrentPhaseTotalCount() + ' selesai'"></span>
+                </div>
+                <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-indigo-100">
+                  <div class="h-full bg-indigo-600 rounded-full transition-all duration-500" :style="{ width: dashboardCurrentPhasePercent() + '%' }"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Perbandingan Peta Bisnis -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Peta Bisnis: Sudah Dilakukan vs Belum</h3>
+                <p class="text-[11px] text-slate-500 mt-0.5">Perbandingan progres setiap fase berdasarkan checklist di Roadmap.</p>
+              </div>
+              <div class="flex items-center gap-3 text-[10px] font-semibold text-slate-500">
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Sudah Selesai</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300 inline-block"></span>Belum Dikerjakan</span>
+              </div>
+            </div>
+            <div class="space-y-3">
+              <template x-for="phase in roadmapPhases" :key="phase.id">
+                <div>
+                  <div class="flex items-center justify-between text-[11px] mb-1 gap-2">
+                    <span class="font-semibold text-slate-700" x-text="'Fase ' + phase.id + ': ' + phase.title"></span>
+                    <span class="text-slate-500 shrink-0" x-text="phaseStepDone(phase) + '/' + phaseStepTotal(phase) + ' selesai (' + phaseProgress(phase) + '%)'"></span>
+                  </div>
+                  <div class="flex w-full h-3 rounded-full overflow-hidden bg-slate-200">
+                    <div class="h-full bg-emerald-500 transition-all duration-500" :style="{ width: phaseProgress(phase) + '%' }"></div>
+                    <div class="h-full bg-slate-300 transition-all duration-500" :style="{ width: (100 - phaseProgress(phase)) + '%' }"></div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- Tombol Buka Roadmap -->
+          <div class="flex justify-center sm:justify-end">
+            <button @click="switchTab('roadmap')" class="min-h-[44px] px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold transition flex items-center justify-center space-x-2">
+              <i class="fa-solid fa-map"></i>
+              <span>Buka Roadmap</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB ROADMAP -->
+    <div x-show="activeTab === 'roadmap'" x-transition.opacity class="max-w-3xl mx-auto w-full px-4 py-6 space-y-4">
+            <div x-show="isLoggedIn" class="space-y-4">
+      <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-xl p-5 text-white space-y-3">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">Roadmap Bisnis 4 Fase</h2>
+            <p class="text-xs text-indigo-100 mt-1">Ikuti fase secara berurutan. Centang langkah yang sudah selesai untuk memantau progres.</p>
+          </div>
+          <button @click="handleDiagnosisAction()" class="px-3 py-2 min-h-[40px] bg-white/15 border border-white/30 text-white text-[11px] font-bold rounded-lg hover:bg-white/25 transition shrink-0 flex items-center space-x-1.5">
+            <i class="fa-solid fa-clipboard-list"></i>
+            <span x-text="currentPhase ? 'Ulangi Diagnosis' : 'Mulai Diagnosis'"></span>
+          </button>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-[11px] text-indigo-100">
+            <span x-text="currentPhase ? 'Fase Kamu Saat Ini: Fase ' + currentPhase + ' — ' + currentPhaseTitle() : 'Belum ada diagnosis — mulai untuk menemukan fase kamu.'"></span>
+            <span class="font-bold text-white shrink-0" x-text="overallProgress() + '%'"></span>
+          </div>
+          <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
+            <div class="h-full bg-amber-300 rounded-full transition-all" :style="{ width: overallProgress() + '%' }"></div>
+          </div>
+        </div>
+      </div>
+
+      <template x-for="phase in roadmapPhases" :key="phase.id">
+        <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3"
+             :class="currentPhase === phase.id ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200'">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-start space-x-2.5 min-w-0">
+              <span class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0" x-text="phase.id"></span>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-slate-900" x-text="'Fase ' + phase.id + ': ' + phase.title"></h3>
+                <p class="text-[11px] text-slate-500 mt-0.5" x-text="phase.focus"></p>
+              </div>
+            </div>
+            <span x-show="currentPhase === phase.id" class="px-2 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold whitespace-nowrap shrink-0">Fase Kamu Saat Ini</span>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
+              <span>Progress fase</span>
+              <span class="font-bold" x-text="phaseProgress(phase) + '%'"></span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-600 rounded-full transition-all" :style="{ width: phaseProgress(phase) + '%' }"></div>
+            </div>
+          </div>
+
+          <div x-show="currentPhase === phase.id" class="bg-indigo-50 border border-indigo-100 rounded-lg p-3 space-y-1.5">
+            <p class="text-[11px] font-bold text-indigo-900">3 Prioritas Langkah Pertama</p>
+            <ol class="text-[11px] text-indigo-800 space-y-1 list-decimal list-inside">
+              <template x-for="(priority, prIdx) in phase.priorities" :key="prIdx">
+                <li x-text="priority"></li>
+              </template>
+            </ol>
+          </div>
+
+          <div class="space-y-2">
+            <template x-for="step in phase.steps" :key="step.id">
+              <div>
+                <template x-if="step.type !== 'coming'">
+                  <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg p-2 border border-slate-100">
+                    <label class="flex items-center space-x-2.5 flex-1 min-h-[40px] min-w-0 cursor-pointer">
+                      <input type="checkbox" :checked="isStepDone(step.id)" @change="toggleStep(step)" class="w-5 h-5 rounded border-slate-300 text-indigo-600 shrink-0">
+                      <span class="text-xs font-medium" :class="isStepDone(step.id) ? 'line-through text-slate-400' : 'text-slate-700'" x-text="step.label"></span>
+                    </label>
+                    <button @click="openRoadmapStep(step)" class="px-3 py-2 min-h-[40px] text-[11px] font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition shrink-0 flex items-center space-x-1">
+                      <span>Buka</span>
+                      <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </button>
+                  </div>
+                </template>
+                <template x-if="step.type === 'coming'">
+                  <div class="flex items-center justify-between gap-2 bg-amber-50 rounded-lg p-2.5 border border-dashed border-amber-300">
+                    <div class="flex items-start space-x-2 min-w-0">
+                      <i class="fa-solid fa-hourglass-half text-amber-500 text-xs mt-0.5 shrink-0"></i>
+                      <div>
+                        <p class="text-xs font-bold text-slate-700" x-text="step.label"></p>
+                        <p class="text-[10px] text-amber-700" x-text="step.desc || 'Segera hadir'"></p>
+                      </div>
+                    </div>
+                    <span class="px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold whitespace-nowrap shrink-0">Segera Hadir</span>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </div>
+        </div>
+      </template>
+      </div>
+    </div>
+
     <!-- TAB 1: PROMPT BAB 1 - BAB 5 -->
     <div x-show="activeTab === 'prompts'" x-transition.opacity class="max-w-3xl mx-auto w-full px-4 py-6 space-y-6">
 
-      <div x-show="!memberUser" x-cloak class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center space-y-3">
-        <div class="w-14 h-14 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto text-2xl">
-          <i class="fa-solid fa-lock"></i>
-        </div>
-        <h3 class="text-base font-bold text-slate-900">Daftar dulu untuk membuka Prompt Bab 1-5</h3>
-        <p class="text-xs text-slate-500">Semua prompt siap pakai tersimpan di akun member dan otomatis memakai Profil Bisnis kamu.</p>
-        <button @click="switchTab('prompts')" class="px-5 py-3 min-h-[44px] bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 transition flex items-center justify-center space-x-1.5 mx-auto">
-          <i class="fa-solid fa-user-plus"></i>
-          <span>Daftar / Masuk</span>
+      <div x-show="memberUser" class="space-y-6">
+
+      <!-- Toggle Generator Prompt / Arsip Output AI -->
+      <div class="grid grid-cols-2 gap-1.5 bg-white border border-slate-200 p-1 rounded-xl shadow-sm">
+        <button @click="promptSubTab = 'generator'"
+                :class="promptSubTab === 'generator' ? 'bg-indigo-600 text-white shadow-sm font-bold' : 'text-slate-600 hover:bg-slate-50'"
+                class="py-2.5 min-h-[44px] rounded-lg text-xs transition flex items-center justify-center space-x-2">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Generator Prompt</span>
+        </button>
+        <button @click="promptSubTab = 'outputs'"
+                :class="promptSubTab === 'outputs' ? 'bg-emerald-600 text-white shadow-sm font-bold' : 'text-slate-600 hover:bg-slate-50'"
+                class="py-2.5 min-h-[44px] rounded-lg text-xs transition flex items-center justify-center space-x-2">
+          <i class="fa-solid fa-box-archive"></i>
+          <span>Arsip Output AI</span>
         </button>
       </div>
 
-      <div x-show="memberUser" class="space-y-6">
+      <div x-show="promptSubTab === 'generator'" class="space-y-6">
 
       <!-- Cara Pakai (collapsible) -->
       <div class="bg-indigo-50 border border-indigo-200 rounded-lg overflow-hidden">
@@ -578,7 +876,10 @@
         <template x-for="(bab, index) in daftarBab" :key="index">
           <button @click="activeBab = index"
                   :class="activeBab === index ? 'bg-slate-900 text-white font-bold' : 'bg-white text-slate-700 border border-slate-200'"
-                  class="px-3 py-2 min-h-[40px] shrink-0 rounded-md text-xs whitespace-nowrap shadow-sm">
+                  class="px-3 py-2 min-h-[40px] shrink-0 inline-flex items-center rounded-md text-xs whitespace-nowrap shadow-sm">
+            <span x-show="isAiOutputSaved('bab' + (index + 1))" class="inline-flex items-center mr-1" title="Output tersimpan">
+              <i class="fa-solid fa-circle-check text-emerald-500 text-[10px]"></i>
+            </span>
             <span x-text="bab.title"></span>
           </button>
         </template>
@@ -654,6 +955,11 @@
                   <option :value="provider.id" x-text="provider.label"></option>
                 </template>
               </select>
+              <button x-show="isPremium" @click="openAiKeyModal()" type="button" title="Atur API Key AI"
+                      class="px-2.5 py-1.5 min-h-[40px] text-[10px] font-bold rounded-lg border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center space-x-1">
+                <i class="fa-solid fa-key"></i>
+                <span>API Key</span>
+              </button>
               <button @click="runAi('bab-' + activeBab + '-' + pIdx, pItem)"
                       :disabled="aiLoadingKey === ('bab-' + activeBab + '-' + pIdx)"
                       class="px-3 py-2 min-h-[44px] text-[11px] font-bold rounded-lg text-white transition flex items-center space-x-1.5 disabled:opacity-60"
@@ -662,7 +968,7 @@
                 <span x-text="aiLoadingKey === ('bab-' + activeBab + '-' + pIdx) ? 'Memproses...' : (isPremium ? 'Tanya AI' : 'Upgrade untuk AI')"></span>
               </button>
             </div>
-            <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum diatur di server. Isi di <span class="font-mono">api/config.php</span>.</p>
+            <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum tersedia. Klik tombol <strong>API Key</strong> untuk mengatur key kamu (khusus Premium), atau isi key server di <span class="font-mono">api/config.php</span>.</p>
             <p x-show="aiErrorFor('bab-' + activeBab + '-' + pIdx)" class="bg-rose-50 border border-rose-200 rounded-lg p-2 text-[11px] text-rose-700" x-text="aiErrorFor('bab-' + activeBab + '-' + pIdx)"></p>
             <template x-if="aiOutputFor('bab-' + activeBab + '-' + pIdx)">
               <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-2">
@@ -680,22 +986,72 @@
         </div>
       </template>
       </div>
+
+      <!-- Arsip Output Hasil AI -->
+      <div x-show="promptSubTab === 'outputs'" x-transition.opacity class="space-y-4">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
+          <h2 class="text-sm font-bold text-emerald-900 flex items-center space-x-2">
+            <i class="fa-solid fa-box-archive"></i>
+            <span>Arsip Output Hasil AI</span>
+          </h2>
+          <p class="text-xs text-emerald-700 mt-1">Paste jawaban AI dari ChatGPT, Gemini, atau Claude untuk tiap Bab di bawah ini, lalu klik Simpan Output. Data tersimpan di localStorage.</p>
+        </div>
+
+        <template x-for="(bab, bIdx) in daftarBab" :key="'output-' + bIdx">
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-[11px] font-bold flex items-center justify-center shrink-0" x-text="bIdx + 1"></span>
+                <div class="min-w-0">
+                  <h3 class="text-sm font-bold text-slate-900" x-text="bab.title"></h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5" x-text="bab.desc"></p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span x-show="isAiOutputSaved('bab' + (bIdx + 1))" class="px-2 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold inline-flex items-center space-x-1">
+                  <i class="fa-solid fa-circle-check"></i>
+                  <span>Tersimpan</span>
+                </span>
+                <button @click="activeBab = bIdx; promptSubTab = 'generator'"
+                        class="px-2.5 py-2 min-h-[40px] rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[10px] font-bold transition flex items-center space-x-1">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                  <span>Buka Generator</span>
+                </button>
+              </div>
+            </div>
+
+            <textarea x-model="aiOutputsBab['bab' + (bIdx + 1)].text" rows="7"
+                      placeholder="Paste hasil jawaban AI untuk bab ini di sini..."
+                      class="w-full min-h-[170px] text-xs p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 bg-slate-50 leading-relaxed"></textarea>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
+              <p class="text-[10px] text-slate-400" x-text="aiOutputsBab['bab' + (bIdx + 1)].savedAt ? 'Terakhir disimpan: ' + aiOutputSavedAt('bab' + (bIdx + 1)) : 'Belum disimpan'"></p>
+              <div class="flex flex-wrap items-center gap-2">
+                <button @click="saveAiOutput('bab' + (bIdx + 1))"
+                        class="px-4 py-2.5 min-h-[44px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition flex items-center space-x-1.5">
+                  <i class="fa-solid fa-floppy-disk"></i>
+                  <span>Simpan Output</span>
+                </button>
+                <button @click="copyArchivedOutput('bab' + (bIdx + 1))" :disabled="!aiOutputsBab['bab' + (bIdx + 1)].text"
+                        class="px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 text-[11px] font-bold transition flex items-center space-x-1.5 disabled:opacity-50">
+                  <i :class="copiedArchivedKey === ('bab' + (bIdx + 1)) ? 'fa-solid fa-check text-emerald-600' : 'fa-solid fa-copy'"></i>
+                  <span x-text="copiedArchivedKey === ('bab' + (bIdx + 1)) ? 'Tersalin' : 'Salin Output'"></span>
+                </button>
+                <button @click="clearAiOutput('bab' + (bIdx + 1))"
+                        class="px-4 py-2.5 min-h-[44px] rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition flex items-center space-x-1.5">
+                  <i class="fa-solid fa-trash"></i>
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+      </div>
     </div>
 
     <!-- TAB 2: BONUS & TOOLS -->
     <div x-show="activeTab === 'bonus'" x-transition.opacity class="max-w-3xl mx-auto w-full px-4 py-6 space-y-4">
-      <div x-show="!memberUser" x-cloak class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center space-y-3">
-        <div class="w-14 h-14 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto text-2xl">
-          <i class="fa-solid fa-lock"></i>
-        </div>
-        <h3 class="text-base font-bold text-slate-900">Daftar dulu untuk membuka Bonus & Tools</h3>
-        <p class="text-xs text-slate-500">Kalkulator HPP dan template WhatsApp bisa langsung dipakai setelah kamu punya akun member.</p>
-        <button @click="switchTab('bonus')" class="px-5 py-3 min-h-[44px] bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 transition flex items-center justify-center space-x-1.5 mx-auto">
-          <i class="fa-solid fa-user-plus"></i>
-          <span>Daftar / Masuk</span>
-        </button>
-      </div>
-
       <div x-show="memberUser" class="space-y-4">
       <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-lg">
         <h2 class="font-bold text-amber-900 text-sm">Hub Bonus & Tools Operasional</h2>
@@ -756,6 +1112,11 @@
                 <option :value="provider.id" x-text="provider.label"></option>
               </template>
             </select>
+            <button x-show="isPremium" @click="openAiKeyModal()" type="button" title="Atur API Key AI"
+                    class="px-2.5 py-1.5 min-h-[40px] text-[10px] font-bold rounded-lg border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center space-x-1">
+              <i class="fa-solid fa-key"></i>
+              <span>API Key</span>
+            </button>
             <button @click="runAi('bonus-3', bonusList[3])"
               :disabled="aiLoadingKey === ('bonus-3')"
               class="px-3 py-2 min-h-[44px] text-[11px] font-bold rounded-lg text-white transition flex items-center space-x-1.5 disabled:opacity-60"
@@ -764,7 +1125,7 @@
               <span x-text="aiLoadingKey === ('bonus-3') ? 'Memproses...' : (isPremium ? 'Tanya AI' : 'Upgrade untuk AI')"></span>
             </button>
           </div>
-          <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum diatur di server. Isi di <span class="font-mono">api/config.php</span>.</p>
+          <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum tersedia. Klik tombol <strong>API Key</strong> untuk mengatur key kamu (khusus Premium), atau isi key server di <span class="font-mono">api/config.php</span>.</p>
           <p x-show="aiErrorFor('bonus-3')" class="bg-rose-50 border border-rose-200 rounded-lg p-2 text-[11px] text-rose-700" x-text="aiErrorFor('bonus-3')"></p>
           <template x-if="aiOutputFor('bonus-3')">
             <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-2">
@@ -1019,7 +1380,12 @@
                   <option :value="provider.id" x-text="provider.label"></option>
                 </template>
               </select>
-              <button @click="runAi('bonus-1', bonusList[1])"
+              <button x-show="isPremium" @click="openAiKeyModal()" type="button" title="Atur API Key AI"
+                    class="px-2.5 py-1.5 min-h-[40px] text-[10px] font-bold rounded-lg border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center space-x-1">
+              <i class="fa-solid fa-key"></i>
+              <span>API Key</span>
+            </button>
+            <button @click="runAi('bonus-1', bonusList[1])"
                 :disabled="aiLoadingKey === ('bonus-1')"
                 class="px-3 py-2 min-h-[44px] text-[11px] font-bold rounded-lg text-white transition flex items-center space-x-1.5 disabled:opacity-60"
                 :class="isPremium ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-amber-500 hover:bg-amber-600'">
@@ -1027,7 +1393,7 @@
                 <span x-text="aiLoadingKey === ('bonus-1') ? 'Memproses...' : (isPremium ? 'Tanya AI' : 'Upgrade untuk AI')"></span>
               </button>
             </div>
-            <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum diatur di server. Isi di <span class="font-mono">api/config.php</span>.</p>
+            <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum tersedia. Klik tombol <strong>API Key</strong> untuk mengatur key kamu (khusus Premium), atau isi key server di <span class="font-mono">api/config.php</span>.</p>
             <p x-show="aiErrorFor('bonus-1')" class="bg-rose-50 border border-rose-200 rounded-lg p-2 text-[11px] text-rose-700" x-text="aiErrorFor('bonus-1')"></p>
             <template x-if="aiOutputFor('bonus-1')">
               <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-2">
@@ -1097,7 +1463,12 @@
                   <option :value="provider.id" x-text="provider.label"></option>
                 </template>
               </select>
-              <button @click="runAi('bonus-2', bonusList[2])"
+              <button x-show="isPremium" @click="openAiKeyModal()" type="button" title="Atur API Key AI"
+                    class="px-2.5 py-1.5 min-h-[40px] text-[10px] font-bold rounded-lg border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center space-x-1">
+              <i class="fa-solid fa-key"></i>
+              <span>API Key</span>
+            </button>
+            <button @click="runAi('bonus-2', bonusList[2])"
                 :disabled="aiLoadingKey === ('bonus-2')"
                 class="px-3 py-2 min-h-[44px] text-[11px] font-bold rounded-lg text-white transition flex items-center space-x-1.5 disabled:opacity-60"
                 :class="isPremium ? 'bg-indigo-600 hover:bg-indigo-700' : 'bg-amber-500 hover:bg-amber-600'">
@@ -1105,7 +1476,7 @@
                 <span x-text="aiLoadingKey === ('bonus-2') ? 'Memproses...' : (isPremium ? 'Tanya AI' : 'Upgrade untuk AI')"></span>
               </button>
             </div>
-            <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum diatur di server. Isi di <span class="font-mono">api/config.php</span>.</p>
+            <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum tersedia. Klik tombol <strong>API Key</strong> untuk mengatur key kamu (khusus Premium), atau isi key server di <span class="font-mono">api/config.php</span>.</p>
             <p x-show="aiErrorFor('bonus-2')" class="bg-rose-50 border border-rose-200 rounded-lg p-2 text-[11px] text-rose-700" x-text="aiErrorFor('bonus-2')"></p>
             <template x-if="aiOutputFor('bonus-2')">
               <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-2">
@@ -1128,18 +1499,6 @@
 
     <!-- TAB 3: PREMIUM -->
     <div x-show="activeTab === 'premium'" x-transition.opacity class="max-w-3xl mx-auto w-full px-4 py-6 space-y-4">
-      <div x-show="!memberUser" x-cloak class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 text-center space-y-3">
-        <div class="w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-2xl">
-          <i class="fa-solid fa-lock"></i>
-        </div>
-        <h3 class="text-base font-bold text-slate-900">Daftar dulu untuk membuka Fitur Premium</h3>
-        <p class="text-xs text-slate-500">Materi premium dan AI Gemini tersedia untuk akun member dengan paket Premium.</p>
-        <button @click="switchTab('premium')" class="px-5 py-3 min-h-[44px] bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 transition flex items-center justify-center space-x-1.5 mx-auto">
-          <i class="fa-solid fa-user-plus"></i>
-          <span>Daftar / Masuk</span>
-        </button>
-      </div>
-
       <div x-show="memberUser" class="space-y-4">
       <div class="bg-amber-50 border-l-4 border-amber-500 p-3.5 rounded-r-lg">
         <h2 class="font-bold text-amber-900 text-sm flex items-center space-x-1.5">
@@ -1236,6 +1595,11 @@
                         <option :value="provider.id" x-text="provider.label"></option>
                       </template>
                     </select>
+                    <button x-show="isPremium" @click="openAiKeyModal()" type="button" title="Atur API Key AI"
+                            class="px-2.5 py-1.5 min-h-[40px] text-[10px] font-bold rounded-lg border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center space-x-1">
+                      <i class="fa-solid fa-key"></i>
+                      <span>API Key</span>
+                    </button>
                     <button @click="runAi('premium-' + pIdx, pItem)"
                             :disabled="aiLoadingKey === ('premium-' + pIdx)"
                             class="px-3 py-2 min-h-[44px] text-[11px] font-bold rounded-lg text-white transition flex items-center space-x-1.5 disabled:opacity-60"
@@ -1244,7 +1608,7 @@
                       <span x-text="aiLoadingKey === ('premium-' + pIdx) ? 'Memproses...' : 'Tanya AI'"></span>
                     </button>
                   </div>
-                  <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum diatur di server. Isi di <span class="font-mono">api/config.php</span>.</p>
+                  <p x-show="isPremium && aiProviderMissingKey()" class="text-[10px] text-amber-700">API key Gemini belum tersedia. Klik tombol <strong>API Key</strong> untuk mengatur key kamu (khusus Premium), atau isi key server di <span class="font-mono">api/config.php</span>.</p>
                   <p x-show="aiErrorFor('premium-' + pIdx)" class="bg-rose-50 border border-rose-200 rounded-lg p-2 text-[11px] text-rose-700" x-text="aiErrorFor('premium-' + pIdx)"></p>
                   <template x-if="aiOutputFor('premium-' + pIdx)">
                     <div class="bg-white border border-indigo-200 rounded-lg p-3 space-y-2">
@@ -1267,95 +1631,159 @@
       </div>
     </div>
 
-    <!-- TAB 4: ROADMAP -->
-    <div x-show="activeTab === 'roadmap'" x-transition.opacity class="max-w-3xl mx-auto w-full px-4 py-6 space-y-4">
-      <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-xl p-5 text-white space-y-3">
-        <div class="flex items-start justify-between gap-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold">Roadmap Bisnis 4 Fase</h2>
-            <p class="text-xs text-indigo-100 mt-1">Ikuti fase secara berurutan. Centang langkah yang sudah selesai untuk memantau progres.</p>
-          </div>
-          <button @click="openDiagnosisModal()" class="px-3 py-2 min-h-[40px] bg-white/15 border border-white/30 text-white text-[11px] font-bold rounded-lg hover:bg-white/25 transition shrink-0 flex items-center space-x-1.5">
-            <i class="fa-solid fa-clipboard-list"></i>
-            <span x-text="currentPhase ? 'Ulangi Diagnosis' : 'Mulai Diagnosis'"></span>
-          </button>
+    </div>
+
+    <!-- TAB BLOG -->
+    <div x-show="activeTab === 'blog'" x-transition.opacity class="max-w-6xl mx-auto w-full px-4 sm:px-6 py-8 space-y-8">
+
+      <!-- Index Blog -->
+      <div x-show="blogView === 'index'" class="space-y-8">
+        <div class="bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 rounded-3xl p-6 sm:p-10 text-white space-y-4 shadow-xl">
+          <span class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold">
+            <i class="fa-solid fa-newspaper"></i>
+            <span>Blog, Artikel &amp; Event UMKM</span>
+          </span>
+          <h1 class="text-2xl sm:text-4xl font-extrabold leading-tight">Artikel, Event, dan Insight untuk UMKM yang Terarah</h1>
+          <p class="text-sm sm:text-base text-indigo-100 max-w-2xl">Konten edukasi, info event, dan tips praktis untuk membantu bisnis UMKM bertumbuh. Halaman ini disiapkan untuk lead magnet, artikel, event, dan slot iklan.</p>
         </div>
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between gap-2 text-[11px] text-indigo-100">
-            <span x-text="currentPhase ? 'Fase Kamu Saat Ini: Fase ' + currentPhase + ' — ' + currentPhaseTitle() : 'Belum ada diagnosis — mulai untuk menemukan fase kamu.'"></span>
-            <span class="font-bold text-white shrink-0" x-text="overallProgress() + '%'"></span>
-          </div>
-          <div class="w-full h-2 bg-white/20 rounded-full overflow-hidden">
-            <div class="h-full bg-amber-300 rounded-full transition-all" :style="{ width: overallProgress() + '%' }"></div>
-          </div>
-        </div>
-      </div>
 
-      <template x-for="phase in roadmapPhases" :key="phase.id">
-        <div class="bg-white rounded-xl shadow-sm border p-4 space-y-3"
-             :class="currentPhase === phase.id ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200'">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-start space-x-2.5 min-w-0">
-              <span class="w-8 h-8 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0" x-text="phase.id"></span>
-              <div class="min-w-0">
-                <h3 class="text-sm font-bold text-slate-900" x-text="'Fase ' + phase.id + ': ' + phase.title"></h3>
-                <p class="text-[11px] text-slate-500 mt-0.5" x-text="phase.focus"></p>
-              </div>
-            </div>
-            <span x-show="currentPhase === phase.id" class="px-2 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold whitespace-nowrap shrink-0">Fase Kamu Saat Ini</span>
-          </div>
-
-          <div>
-            <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1">
-              <span>Progress fase</span>
-              <span class="font-bold" x-text="phaseProgress(phase) + '%'"></span>
-            </div>
-            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-              <div class="h-full bg-indigo-600 rounded-full transition-all" :style="{ width: phaseProgress(phase) + '%' }"></div>
-            </div>
-          </div>
-
-          <div x-show="currentPhase === phase.id" class="bg-indigo-50 border border-indigo-100 rounded-lg p-3 space-y-1.5">
-            <p class="text-[11px] font-bold text-indigo-900">3 Prioritas Langkah Pertama</p>
-            <ol class="text-[11px] text-indigo-800 space-y-1 list-decimal list-inside">
-              <template x-for="(priority, prIdx) in phase.priorities" :key="prIdx">
-                <li x-text="priority"></li>
-              </template>
-            </ol>
-          </div>
-
+        <!-- Lead Magnet -->
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-5 items-center">
           <div class="space-y-2">
-            <template x-for="step in phase.steps" :key="step.id">
-              <div>
-                <template x-if="step.type !== 'coming'">
-                  <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg p-2 border border-slate-100">
-                    <label class="flex items-center space-x-2.5 flex-1 min-h-[40px] min-w-0 cursor-pointer">
-                      <input type="checkbox" :checked="isStepDone(step.id)" @change="toggleStep(step)" class="w-5 h-5 rounded border-slate-300 text-indigo-600 shrink-0">
-                      <span class="text-xs font-medium" :class="isStepDone(step.id) ? 'line-through text-slate-400' : 'text-slate-700'" x-text="step.label"></span>
-                    </label>
-                    <button @click="openRoadmapStep(step)" class="px-3 py-2 min-h-[40px] text-[11px] font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition shrink-0 flex items-center space-x-1">
-                      <span>Buka</span>
-                      <i class="fa-solid fa-arrow-right text-[10px]"></i>
-                    </button>
+            <span class="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">
+              <i class="fa-solid fa-download"></i>
+              <span>Lead Magnet Gratis</span>
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Checklist Aksi 7 Hari Persiapan Bisnis</h2>
+            <p class="text-xs sm:text-sm text-slate-600">Masukkan email untuk mendapatkan checklist aksi 7 hari. Email tersimpan aman dan bisa dikelola admin untuk pengiriman checklist &amp; info UMKM.</p>
+          </div>
+          <div class="space-y-2">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="email" x-model="blogLeadEmail" placeholder="email@kamu.com" @keydown.enter="submitBlogLead()"
+                     class="flex-1 min-h-[44px] text-xs p-2.5 rounded-lg border border-emerald-300 bg-white focus:ring-2 focus:ring-emerald-500">
+              <button @click="submitBlogLead()" class="min-h-[44px] px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 shrink-0">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Kirim ke Email</span>
+              </button>
+            </div>
+            <p x-show="blogLeadMessage" x-text="blogLeadMessage" class="bg-emerald-100 border border-emerald-200 rounded-lg p-2.5 text-[11px] text-emerald-800"></p>
+            <p x-show="blogLeadError" x-text="blogLeadError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-[11px] text-rose-700"></p>
+          </div>
+        </div>
+
+        <!-- Ad Slot Top -->
+        <div data-ad-slot="blog-top-banner" class="border-2 border-dashed border-slate-300 bg-slate-50 rounded-2xl p-5 sm:p-6 text-center space-y-2">
+          <template x-if="blogAdHasCreative('blog-top-banner')">
+            <div x-html="blogAdHtml('blog-top-banner')" class="flex justify-center"></div>
+          </template>
+          <template x-if="!blogAdHasCreative('blog-top-banner')">
+            <div class="space-y-1">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400" x-text="blogAd('blog-top-banner').label || 'Ruang Iklan • Banner 728×90'"></p>
+              <p class="text-xs text-slate-500" x-text="blogAd('blog-top-banner').description || 'Slot sponsor / Google AdSense siap dipasang di sini.'"></p>
+            </div>
+          </template>
+        </div>
+
+        <!-- Filter & Grid Artikel/Event -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl font-extrabold text-slate-900">Artikel &amp; Event Terbaru</h2>
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              <button @click="blogFilter = 'all'" :class="blogFilter === 'all' ? 'bg-indigo-600 text-white font-bold' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'" class="px-4 py-2 min-h-[40px] shrink-0 rounded-full text-xs transition">Semua</button>
+              <button @click="blogFilter = 'artikel'" :class="blogFilter === 'artikel' ? 'bg-indigo-600 text-white font-bold' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'" class="px-4 py-2 min-h-[40px] shrink-0 rounded-full text-xs transition">Artikel</button>
+              <button @click="blogFilter = 'event'" :class="blogFilter === 'event' ? 'bg-amber-500 text-white font-bold' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'" class="px-4 py-2 min-h-[40px] shrink-0 rounded-full text-xs transition">Event</button>
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-400">Konten dikelola lewat panel admin — contoh di bawah siap diganti artikel, event, dan konten asli.</p>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <template x-for="post in filteredBlogPosts()" :key="post.id">
+              <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col gap-3 hover:shadow-md transition">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="w-11 h-11 rounded-xl flex items-center justify-center text-lg shrink-0"
+                       :class="post.type === 'event' ? 'bg-amber-100 text-amber-600' : 'bg-indigo-100 text-indigo-600'">
+                    <i :class="post.icon"></i>
                   </div>
-                </template>
-                <template x-if="step.type === 'coming'">
-                  <div class="flex items-center justify-between gap-2 bg-amber-50 rounded-lg p-2.5 border border-dashed border-amber-300">
-                    <div class="flex items-start space-x-2 min-w-0">
-                      <i class="fa-solid fa-hourglass-half text-amber-500 text-xs mt-0.5 shrink-0"></i>
-                      <div>
-                        <p class="text-xs font-bold text-slate-700" x-text="step.label"></p>
-                        <p class="text-[10px] text-amber-700" x-text="step.desc || 'Segera hadir'"></p>
-                      </div>
-                    </div>
-                    <span class="px-2 py-1 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold whitespace-nowrap shrink-0">Segera Hadir</span>
-                  </div>
-                </template>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap"
+                        :class="post.type === 'event' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'"
+                        x-text="post.label"></span>
+                </div>
+                <div class="space-y-1.5 flex-grow">
+                  <h3 class="text-base font-bold text-slate-900 leading-snug" x-text="post.title"></h3>
+                  <p class="text-xs text-slate-600 leading-relaxed" x-text="post.excerpt"></p>
+                </div>
+                <div class="space-y-1 text-[11px] text-slate-500">
+                  <p class="flex items-center gap-1.5"><i class="fa-solid fa-calendar"></i><span x-text="post.date"></span></p>
+                  <p x-show="post.type === 'event'" class="flex items-center gap-1.5"><i class="fa-solid fa-location-dot"></i><span x-text="post.location"></span></p>
+                </div>
+                <button @click="openBlogPost(post)" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center space-x-1.5">
+                  <span x-text="post.type === 'event' ? 'Lihat Detail Event →' : 'Baca Selengkapnya →'"></span>
+                </button>
+              </article>
+            </template>
+          </div>
+
+          <!-- Ad Slot In-feed -->
+          <div data-ad-slot="blog-infeed" class="border-2 border-dashed border-slate-300 bg-slate-50 rounded-2xl p-5 sm:p-6 text-center space-y-2">
+            <template x-if="blogAdHasCreative('blog-infeed')">
+              <div x-html="blogAdHtml('blog-infeed')" class="flex justify-center"></div>
+            </template>
+            <template x-if="!blogAdHasCreative('blog-infeed')">
+              <div class="space-y-1">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400" x-text="blogAd('blog-infeed').label || 'Ruang Iklan • In-Feed 300×250'"></p>
+                <p class="text-xs text-slate-500" x-text="blogAd('blog-infeed').description || 'Slot iklan di antara daftar artikel/event.'"></p>
               </div>
             </template>
           </div>
         </div>
+      </div>
+
+      <!-- Detail Blog (Artikel / Event) -->
+      <template x-if="blogView === 'detail' && blogSelectedPost">
+        <div class="space-y-6">
+          <button @click="backToBlog()" class="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition inline-flex items-center space-x-1.5">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Kembali ke Blog</span>
+          </button>
+
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8 space-y-5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                    :class="blogSelectedPost.type === 'event' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'"
+                    x-text="blogSelectedPost.type === 'event' ? 'Event' : 'Artikel'"></span>
+              <span class="text-[11px] text-slate-500" x-text="blogSelectedPost.date + ' • ' + blogSelectedPost.readTime"></span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight" x-text="blogSelectedPost.title"></h1>
+
+            <div x-show="blogSelectedPost.type === 'event'" class="bg-amber-50 border border-amber-200 rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <p class="flex items-center gap-2"><i class="fa-solid fa-calendar-days text-amber-600"></i><span class="font-semibold text-slate-700">Tanggal:</span><span x-text="blogSelectedPost.eventDate"></span></p>
+              <p class="flex items-center gap-2"><i class="fa-solid fa-location-dot text-amber-600"></i><span class="font-semibold text-slate-700">Lokasi:</span><span x-text="blogSelectedPost.location"></span></p>
+            </div>
+
+            <div data-ad-slot="blog-detail-top" class="border-2 border-dashed border-slate-300 bg-slate-50 rounded-xl p-5 text-center space-y-2">
+              <template x-if="blogAdHasCreative('blog-detail-top')">
+                <div x-html="blogAdHtml('blog-detail-top')" class="flex justify-center"></div>
+              </template>
+              <template x-if="!blogAdHasCreative('blog-detail-top')">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400" x-text="blogAd('blog-detail-top').label || 'Ruang Iklan • Detail Atas 728×90'"></p>
+              </template>
+            </div>
+
+            <div class="text-sm text-slate-700 whitespace-pre-line leading-relaxed" x-text="blogSelectedPost.body"></div>
+
+            <div data-ad-slot="blog-detail-bottom" class="border-2 border-dashed border-slate-300 bg-slate-50 rounded-xl p-5 text-center space-y-2">
+              <template x-if="blogAdHasCreative('blog-detail-bottom')">
+                <div x-html="blogAdHtml('blog-detail-bottom')" class="flex justify-center"></div>
+              </template>
+              <template x-if="!blogAdHasCreative('blog-detail-bottom')">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400" x-text="blogAd('blog-detail-bottom').label || 'Ruang Iklan • Detail Bawah 300×250'"></p>
+              </template>
+            </div>
+          </article>
+        </div>
       </template>
+
     </div>
 
   </main>
@@ -1438,7 +1866,7 @@
                 <i class="fa-solid fa-map"></i>
                 <span>Lihat Roadmap Saya</span>
               </button>
-              <button @click="startDiagnosis()"
+              <button @click="resetAndStartDiagnosis()"
                       class="px-4 py-2.5 min-h-[44px] border border-slate-300 text-slate-600 text-xs font-bold rounded-xl hover:bg-slate-50 transition">
                 Ulangi Diagnosis
               </button>
@@ -1485,6 +1913,21 @@
         <div>
           <label class="block text-[11px] font-semibold text-slate-600 mb-1">Produk Utama</label>
           <input type="text" x-model="businessProfile.produkUtama" placeholder="misal: Paket Makan Siang Kantor"
+                 class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Harga Jual Rata-rata / Range Harga</label>
+          <input type="text" x-model="businessProfile.hargaJual" placeholder="misal: Rp 25.000 - Rp 35.000"
+                 class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Keunggulan Utama / USP</label>
+          <input type="text" x-model="businessProfile.keunggulan" placeholder="misal: Bumbu rahasia keluarga, antar cepat 30 menit"
+                 class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Channel Utama / Medsos</label>
+          <input type="text" x-model="businessProfile.channel" placeholder="misal: WhatsApp, Instagram, TikTok"
                  class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
@@ -1566,6 +2009,57 @@
           <span x-text="resetLoading ? 'Menyimpan...' : 'Simpan Password Baru'"></span>
         </button>
         <p x-show="resetError" x-text="resetError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-[11px] text-rose-700"></p>
+      </div>
+    </div>
+  </div>
+
+    <!-- MODAL API KEY AI SAYA -->
+  <div x-show="showAiKeyModal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" x-cloak x-transition.opacity>
+    <div @click.self="closeAiKeyModal()" class="bg-white w-full max-w-md rounded-2xl shadow-xl max-h-[92vh] overflow-y-auto">
+      <div class="p-5 space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">API Key AI Saya</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Khusus Premium • <span x-text="activeAiProvider() ? activeAiProvider().label : aiProvider"></span></p>
+          </div>
+          <button @click="closeAiKeyModal()" class="w-10 h-10 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center shrink-0" aria-label="Tutup">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+            <p class="text-[10px] text-slate-500 font-semibold">Key Server</p>
+            <p class="font-bold text-slate-800 mt-0.5" x-text="activeAiProvider() && activeAiProvider().serverConfigured ? 'Tersedia' : 'Belum diatur'"></p>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+            <p class="text-[10px] text-emerald-700 font-semibold">Key Kamu</p>
+            <p class="font-bold text-emerald-900 mt-0.5" x-text="activeAiProvider() && activeAiProvider().userKeyConfigured ? 'Tersimpan ••••' + activeAiProvider().userKeyLast4 : 'Belum ada'"></p>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-[11px] font-semibold text-slate-600">API Key <span x-text="activeAiProvider() ? activeAiProvider().label : 'AI'"></span></label>
+          <input type="password" x-model="aiKeyInput" autocomplete="off" placeholder="Tempel API key kamu di sini" @keydown.enter="saveAiKeyUser()"
+                 class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+          <p class="text-[10px] text-slate-500 leading-relaxed">Key disimpan terenkripsi di server dan tidak ditampilkan lagi setelah disimpan. Tanya AI akan memakai key kamu lebih dulu; jika belum ada, memakai key server.</p>
+        </div>
+
+        <p x-show="aiKeyNotice" x-text="aiKeyNotice" class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-[11px] text-emerald-800"></p>
+        <p x-show="aiKeyError" x-text="aiKeyError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-[11px] text-rose-700"></p>
+
+        <div class="flex flex-col sm:flex-row gap-2">
+          <button @click="saveAiKeyUser()" :disabled="aiKeySaving"
+                  class="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center justify-center space-x-1.5 disabled:opacity-60">
+            <i :class="aiKeySaving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-key'"></i>
+            <span x-text="aiKeySaving ? 'Menyimpan...' : 'Simpan API Key'"></span>
+          </button>
+          <button x-show="activeAiProvider() && activeAiProvider().userKeyConfigured" @click="deleteAiKeyUser()" :disabled="aiKeySaving"
+                  class="min-h-[44px] px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition flex items-center justify-center space-x-1 disabled:opacity-60">
+            <i class="fa-solid fa-trash"></i>
+            <span>Hapus Key</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1762,7 +2256,7 @@
                           class="flex-1 min-h-[44px] px-3 py-2 bg-slate-900 text-white text-xs font-bold rounded-lg hover:bg-slate-700 transition">
                     Lihat Roadmap
                   </button>
-                  <button @click="showUnlockModal = false; openDiagnosisModal()"
+                  <button @click="showUnlockModal = false; handleDiagnosisAction()"
                           class="flex-1 min-h-[44px] px-3 py-2 border border-indigo-200 text-indigo-700 text-xs font-bold rounded-lg hover:bg-indigo-50 transition" x-text="currentPhase ? 'Ulangi Diagnosis' : 'Mulai Diagnosis'">
                   </button>
                 </div>

@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <title>Admin Panel — BisnisAsisten</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <script defer src="admin-config.js"></script>
+  <script defer src="admin.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    [x-cloak] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 640px) {
+      button, input:not([type="checkbox"]):not([type="radio"]), select, textarea { min-height: 40px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen" x-data="adminData()" x-init="initAdmin()">
+
+  <div x-show="initializing" class="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-500">
+    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-600"></i>
+    <p class="text-sm font-semibold">Memuat panel admin...</p>
+  </div>
+
+  <div x-show="!initializing && !adminUser" x-cloak class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 sm:p-8 space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center mx-auto text-2xl shadow-lg">
+          <i class="fa-solid fa-user-shield"></i>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900">Admin Panel BisnisAsisten</h1>
+        <p class="text-xs text-slate-500">Area khusus administrator. Masuk dengan akun admin yang sudah dibuat lewat CLI.</p>
+      </div>
+      <form @submit.prevent="handleLogin()" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Email Admin</label>
+          <input type="email" x-model="loginForm.email" autocomplete="username" placeholder="admin@email.com"
+                 class="w-full text-sm p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input type="password" x-model="loginForm.password" autocomplete="current-password" placeholder="Password admin"
+                 class="w-full text-sm p-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <p x-show="loginError" x-text="loginError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-xs text-rose-700"></p>
+        <button type="submit" :disabled="loginLoading"
+                class="w-full min-h-[48px] bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl transition flex items-center justify-center gap-2 disabled:opacity-60">
+          <i :class="loginLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-right-to-bracket'"></i>
+          <span x-text="loginLoading ? 'Memvalidasi...' : 'Masuk Panel Admin'"></span>
+        </button>
+      </form>
+      <div class="text-center space-y-2 border-t border-slate-100 pt-4">
+        <a href="index.html" class="text-xs font-semibold text-indigo-600 hover:underline">
+          <i class="fa-solid fa-arrow-left mr-1"></i>Kembali ke situs publik
+        </a>
+        <p class="text-[10px] text-slate-400 leading-relaxed">Belum punya admin? Jalankan:<br><span class="font-mono">php api/admin_create.php &lt;email&gt; &lt;password&gt;</span></p>
+      </div>
+    </div>
+  </div>
+
+  <div x-show="!initializing && adminUser" x-cloak class="min-h-screen flex">
+    <div x-show="sidebarOpen" @click="sidebarOpen = false" class="fixed inset-0 bg-slate-900/60 z-40 lg:hidden"></div>
+
+    <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-white flex flex-col transition-transform duration-200 lg:static lg:translate-x-0"
+           :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'">
+      <div class="p-4 border-b border-slate-800 flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-amber-300 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="font-extrabold text-sm leading-tight truncate">BisnisAsisten</p>
+          <p class="text-[10px] text-indigo-300 font-semibold">Admin Panel</p>
+        </div>
+        <button @click="sidebarOpen = false" class="ml-auto lg:hidden w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 flex items-center justify-center" aria-label="Tutup menu">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto p-3 space-y-1">
+        <button @click="setSection('overview')" :class="activeSection === 'overview' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-chart-line w-4 text-center"></i><span>Ringkasan</span>
+        </button>
+        <button @click="setSection('users')" :class="activeSection === 'users' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-users w-4 text-center"></i><span>Pengguna</span>
+        </button>
+        <button @click="setSection('blog')" :class="activeSection === 'blog' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-newspaper w-4 text-center"></i><span>Blog &amp; Event</span>
+        </button>
+        <button @click="setSection('leads')" :class="activeSection === 'leads' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-envelope-open-text w-4 text-center"></i><span>Lead Magnet</span>
+        </button>
+        <button @click="setSection('ads')" :class="activeSection === 'ads' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-rectangle-ad w-4 text-center"></i><span>Ruang Iklan</span>
+        </button>
+        <button @click="setSection('premium')" :class="activeSection === 'premium' ? 'bg-amber-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-crown w-4 text-center"></i><span>Premium &amp; Kode</span>
+        </button>
+        <button @click="setSection('affiliate')" :class="activeSection === 'affiliate' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-share-nodes w-4 text-center"></i><span>Afiliasi</span>
+        </button>
+        <button @click="setSection('ai')" :class="activeSection === 'ai' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-robot w-4 text-center"></i><span>AI Monitor</span>
+        </button>
+        <button @click="setSection('settings')" :class="activeSection === 'settings' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-gear w-4 text-center"></i><span>Pengaturan</span>
+        </button>
+        <button @click="setSection('audit')" :class="activeSection === 'audit' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-clock-rotate-left w-4 text-center"></i><span>Audit Log</span>
+        </button>
+      </nav>
+
+      <div class="p-3 border-t border-slate-800 space-y-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-indigo-500 text-white text-xs font-bold flex items-center justify-center shrink-0" x-text="avatarInitials(adminUser ? adminUser.name : 'A')"></div>
+          <div class="min-w-0">
+            <p class="text-xs font-bold truncate" x-text="adminUser ? adminUser.name : ''"></p>
+            <p class="text-[10px] text-slate-400 truncate" x-text="adminUser ? adminUser.email : ''"></p>
+          </div>
+        </div>
+        <button @click="handleLogout()" class="w-full min-h-[40px] px-3 py-2 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-from-bracket"></i><span>Keluar Admin</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button @click="sidebarOpen = true" class="lg:hidden w-10 h-10 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center shrink-0" aria-label="Buka menu">
+              <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="min-w-0">
+              <p class="text-[10px] font-bold uppercase tracking-wider text-indigo-600">Admin Panel</p>
+              <h1 class="text-base sm:text-lg font-extrabold text-slate-900 truncate" x-text="sectionTitle()"></h1>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button @click="loadSection()" class="w-10 h-10 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 flex items-center justify-center" aria-label="Muat ulang data" title="Muat ulang">
+              <i class="fa-solid fa-rotate"></i>
+            </button>
+            <a href="index.html" target="_blank" class="hidden sm:inline-flex min-h-[40px] px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-bold items-center gap-1.5">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i><span>Situs Publik</span>
+            </a>
+          </div>
+        </div>
+        <div class="h-0.5 bg-indigo-600 animate-pulse" x-show="isSectionLoading()"></div>
+      </header>
+
+      <main class="flex-1 p-4 sm:p-6 max-w-[1400px] w-full mx-auto space-y-6">
+
+        <section x-show="activeSection === 'overview'" x-transition.opacity class="space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Ringkasan BisnisAsisten</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Statistik member, premium, konten, afiliasi, dan penggunaan AI.</p>
+            </div>
+            <button @click="loadOverview()" :disabled="overviewLoading" class="min-h-[44px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition flex items-center gap-2 disabled:opacity-60">
+              <i :class="overviewLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i><span>Refresh</span>
+            </button>
+          </div>
+
+          <div x-show="overviewLoading && !overview" class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            <i class="fa-solid fa-circle-notch fa-spin text-indigo-600 mr-2"></i>Memuat ringkasan...
+          </div>
+
+          <template x-if="overview">
+            <div class="space-y-6">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-slate-500">Total Pengguna</p>
+                    <i class="fa-solid fa-users text-indigo-500"></i>
+                  </div>
+                  <p class="text-2xl font-extrabold text-slate-900 mt-2" x-text="overview.stats.totalUsers"></p>
+                  <p class="text-[10px] text-slate-400 mt-1"><span x-text="overview.stats.activeAdmins"></span> admin aktif • <span x-text="overview.stats.suspendedUsers"></span> ditangguhkan</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-slate-500">Terverifikasi</p>
+                    <i class="fa-solid fa-envelope-circle-check text-emerald-500"></i>
+                  </div>
+                  <p class="text-2xl font-extrabold text-slate-900 mt-2" x-text="overview.stats.verifiedUsers"></p>
+                  <p class="text-[10px] text-slate-400 mt-1">Email terverifikasi</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-amber-700">Premium</p>
+                    <i class="fa-solid fa-crown text-amber-500"></i>
+                  </div>
+                  <p class="text-2xl font-extrabold text-slate-900 mt-2" x-text="overview.stats.premiumUsers"></p>
+                  <p class="text-[10px] text-slate-400 mt-1">Konversi <span class="font-bold text-amber-600" x-text="overview.stats.conversionRate + '%'"></span></p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-slate-500">Pengguna Baru</p>
+                    <i class="fa-solid fa-user-plus text-blue-500"></i>
+                  </div>
+                  <p class="text-2xl font-extrabold text-slate-900 mt-2" x-text="overview.stats.newUsers30"></p>
+                  <p class="text-[10px] text-slate-400 mt-1"><span x-text="overview.stats.newUsers7"></span> dalam 7 hari</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-slate-500">Lead Magnet</p>
+                    <i class="fa-solid fa-envelope-open-text text-emerald-500"></i>
+                  </div>
+                  <p class="text-2xl font-extrabold text-slate-900 mt-2" x-text="overview.stats.leadsTotal"></p>
+                  <p class="text-[10px] text-slate-400 mt-1"><span x-text="overview.stats.leads7"></span> dalam 7 hari</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-slate-500">Panggilan AI</p>
+                    <i class="fa-solid fa-robot text-violet-500"></i>
+                  </div>
+                  <p class="text-2xl font-extrabold text-slate-900 mt-2" x-text="overview.stats.aiCallsTotal"></p>
+                  <p class="text-[10px] text-slate-400 mt-1"><span x-text="overview.stats.aiCalls7"></span> dalam 7 hari</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-slate-500">Konten Blog</p>
+                    <i class="fa-solid fa-newspaper text-indigo-500"></i>
+                  </div>
+                  <p class="text-2xl font-extrabold text-slate-900 mt-2" x-text="overview.stats.blogPublished"></p>
+                  <p class="text-[10px] text-slate-400 mt-1"><span x-text="overview.stats.blogDraft"></span> draft</p>
+                </div>
+                <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] uppercase tracking-wide font-bold text-emerald-700">Komisi Outstanding</p>
+                    <i class="fa-solid fa-hand-holding-dollar text-emerald-600"></i>
+                  </div>
+                  <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2" x-text="formatRupiah(overview.stats.commissionOutstanding)"></p>
+                  <p class="text-[10px] text-slate-400 mt-1">Dibayar <span x-text="formatRupiah(overview.stats.commissionPaid)"></span></p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-bold text-slate-900">Pendaftaran 14 Hari Terakhir</h3>
+                      <p class="text-[11px] text-slate-500">Jumlah member baru per hari.</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-bold" x-text="formatRupiah(overview.stats.affiliateClicks) + ' klik afiliasi'"></span>
+                  </div>
+                  <div class="h-40 flex items-end gap-1.5 sm:gap-2 pt-2" role="img" aria-label="Grafik pendaftaran 14 hari">
+                    <template x-for="day in overview.signupSeries" :key="day.date">
+                      <div class="flex-1 flex flex-col items-center justify-end h-full gap-1 min-w-0" :title="day.label + ': ' + day.count + ' pengguna'">
+                        <span class="text-[9px] text-slate-500 font-semibold" x-text="day.count"></span>
+                        <div class="w-full max-w-[26px] bg-indigo-500 hover:bg-indigo-600 rounded-t-md transition-all" :style="{ height: signupBarHeight(day.count) + '%' }"></div>
+                        <span class="text-[8px] text-slate-400" x-text="day.label.split(' ')[0]"></span>
+                      </div>
+                    </template>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Komposisi Paket</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Gratis vs Premium.</p>
+                  </div>
+                  <div class="space-y-3">
+                    <div>
+                      <div class="flex justify-between text-[11px] mb-1">
+                        <span class="font-semibold text-slate-700">Gratis</span>
+                        <span class="text-slate-500"><span x-text="overview.planBreakdown.free"></span> • <span x-text="planPercent('free') + '%'"></span></span>
+                      </div>
+                      <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-slate-400 rounded-full transition-all" :style="{ width: planPercent('free') + '%' }"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="flex justify-between text-[11px] mb-1">
+                        <span class="font-semibold text-amber-700">Premium</span>
+                        <span class="text-slate-500"><span x-text="overview.planBreakdown.premium"></span> • <span x-text="planPercent('premium') + '%'"></span></span>
+                      </div>
+                      <div class="h-3 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full bg-amber-500 rounded-full transition-all" :style="{ width: planPercent('premium') + '%' }"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2.5 pt-1">
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                      <p class="text-[10px] text-slate-500 font-semibold">Selesai Diagnosis</p>
+                      <p class="text-lg font-extrabold text-slate-900" x-text="overview.stats.diagnosisCompleted"></p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                      <p class="text-[10px] text-slate-500 font-semibold">Langkah Roadmap</p>
+                      <p class="text-lg font-extrabold text-slate-900" x-text="overview.stats.roadmapStepsCompleted"></p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                      <p class="text-[10px] text-slate-500 font-semibold">Referral Premium</p>
+                      <p class="text-lg font-extrabold text-slate-900" x-text="overview.stats.affiliatePremiumReferrals"></p>
+                    </div>
+                    <div class="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                      <p class="text-[10px] text-slate-500 font-semibold">Signup Afiliasi</p>
+                      <p class="text-lg font-extrabold text-slate-900" x-text="overview.stats.affiliateSignups"></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h3 class="text-sm font-bold text-slate-900">Pengguna Terbaru</h3>
+                  <div class="space-y-2">
+                    <template x-for="user in overview.recentUsers" :key="user.id">
+                      <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-xl px-3 py-2.5">
+                        <div class="min-w-0">
+                          <p class="text-xs font-semibold text-slate-800 truncate" x-text="user.name"></p>
+                          <p class="text-[10px] text-slate-500 truncate" x-text="user.email"></p>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold shrink-0"
+                              :class="user.plan === 'premium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'"
+                              x-text="user.plan === 'premium' ? 'Premium' : 'Gratis'"></span>
+                      </div>
+                    </template>
+                    <p x-show="!overview.recentUsers.length" class="text-xs text-slate-400">Belum ada pengguna.</p>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h3 class="text-sm font-bold text-slate-900">Lead Terbaru</h3>
+                  <div class="space-y-2">
+                    <template x-for="lead in overview.recentLeads" :key="lead.id">
+                      <div class="bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2.5">
+                        <p class="text-xs font-semibold text-emerald-900 truncate" x-text="lead.email"></p>
+                        <p class="text-[10px] text-emerald-600" x-text="formatDateTime(lead.createdAt)"></p>
+                      </div>
+                    </template>
+                    <p x-show="!overview.recentLeads.length" class="text-xs text-slate-400">Belum ada lead masuk.</p>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <h3 class="text-sm font-bold text-slate-900">Aktivitas Admin</h3>
+                  <div class="space-y-2">
+                    <template x-for="log in overview.recentAudit" :key="log.id">
+                      <div class="border border-slate-200 rounded-xl px-3 py-2.5">
+                        <p class="text-[11px] font-bold text-slate-800" x-text="log.action"></p>
+                        <p class="text-[10px] text-slate-500" x-text="log.adminName + ' • ' + formatDateTime(log.createdAt)"></p>
+                      </div>
+                    </template>
+                    <p x-show="!overview.recentAudit.length" class="text-xs text-slate-400">Belum ada aktivitas.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </section>
+
+                <section x-show="activeSection === 'users'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Pengguna</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola member, verifikasi, paket, role admin, dan data akun.</p>
+            </div>
+            <a :href="exportUrl('users')" target="_blank" rel="noopener" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-2">
+              <i class="fa-solid fa-file-csv"></i><span>Ekspor CSV</span>
+            </a>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+            <input type="text" x-model="usersState.filters.q" @keydown.enter="loadUsers(1)" placeholder="Cari nama, email, kode referral..."
+                   class="lg:col-span-2 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="usersState.filters.plan" class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Paket</option><option value="free">Gratis</option><option value="premium">Premium</option>
+            </select>
+            <select x-model="usersState.filters.verified" class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Verifikasi</option><option value="yes">Terverifikasi</option><option value="no">Belum Verifikasi</option>
+            </select>
+            <select x-model="usersState.filters.status" class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Status</option><option value="active">Aktif</option><option value="suspended">Ditangguhkan</option>
+            </select>
+            <select x-model="usersState.filters.role" class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Role</option><option value="member">Member</option><option value="admin">Admin</option>
+            </select>
+            <div class="flex gap-2">
+              <button @click="loadUsers(1)" class="flex-1 min-h-[44px] px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Terapkan</button>
+              <button @click="resetUserFilters()" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition" title="Reset filter"><i class="fa-solid fa-rotate-left"></i></button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[820px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Pengguna</th>
+                    <th class="px-4 py-3 font-bold">Paket</th>
+                    <th class="px-4 py-3 font-bold">Role / Status</th>
+                    <th class="px-4 py-3 font-bold">Verifikasi</th>
+                    <th class="px-4 py-3 font-bold">Aktivitas</th>
+                    <th class="px-4 py-3 font-bold">Terdaftar</th>
+                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr x-show="usersState.loading"><td colspan="7" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Memuat pengguna...</td></tr>
+                  <template x-for="user in usersState.items" :key="user.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3">
+                        <p class="font-bold text-slate-900 truncate max-w-[240px]" x-text="user.name"></p>
+                        <p class="text-[10px] text-slate-500 truncate max-w-[240px]" x-text="user.email"></p>
+                        <p class="text-[10px] text-indigo-500 font-mono" x-text="'Ref: ' + user.referralCode"></p>
+                      </td>
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="user.plan === 'premium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'" x-text="user.plan === 'premium' ? 'Premium' : 'Gratis'"></span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="flex flex-wrap gap-1">
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold" :class="user.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-500'" x-text="user.role === 'admin' ? 'Admin' : 'Member'"></span>
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold" :class="user.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'" x-text="user.status === 'active' ? 'Aktif' : 'Ditangguhkan'"></span>
+                        </div>
+                      </td>
+                      <td class="px-4 py-3">
+                        <span class="inline-flex items-center gap-1 text-[10px] font-semibold" :class="user.emailVerified ? 'text-emerald-600' : 'text-amber-600'">
+                          <i :class="user.emailVerified ? 'fa-solid fa-circle-check' : 'fa-solid fa-clock'"></i>
+                          <span x-text="user.emailVerified ? 'Terverifikasi' : 'Belum'"></span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <p class="text-[10px] text-slate-600">Fase <span class="font-bold" x-text="user.diagnosisPhase || '-'"></span> • <span x-text="user.progressCount"></span> langkah</p>
+                        <p class="text-[10px] text-slate-400">AI: <span x-text="user.aiCount"></span> • Klik ref: <span x-text="user.affiliateClicks"></span></p>
+                      </td>
+                      <td class="px-4 py-3 text-[10px] text-slate-500 whitespace-nowrap" x-text="formatDate(user.createdAt)"></td>
+                      <td class="px-4 py-3 text-right">
+                        <button @click="openUserDetail(user.id)" class="min-h-[40px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                          <i class="fa-solid fa-eye"></i><span>Detail</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!usersState.loading && !usersState.items.length"><td colspan="7" class="px-4 py-8 text-center text-slate-400">Tidak ada pengguna yang cocok dengan filter.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Halaman <span class="font-bold" x-text="usersState.pagination.page"></span> dari <span class="font-bold" x-text="usersState.pagination.totalPages"></span> • Total <span class="font-bold" x-text="usersState.pagination.total"></span></span>
+              <div class="flex gap-2">
+                <button @click="loadUsers(usersState.pagination.page - 1)" :disabled="usersState.pagination.page <= 1 || usersState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Sebelumnya</button>
+                <button @click="loadUsers(usersState.pagination.page + 1)" :disabled="usersState.pagination.page >= usersState.pagination.totalPages || usersState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+                <section x-show="activeSection === 'blog'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Blog &amp; Event</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola artikel, event, status publikasi, dan konten unggulan.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button @click="newBlogPost('artikel')" class="min-h-[44px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i><span>Artikel Baru</span>
+              </button>
+              <button @click="newBlogPost('event')" class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition inline-flex items-center gap-2">
+                <i class="fa-solid fa-calendar-plus"></i><span>Event Baru</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            <input type="text" x-model="blogState.filters.q" @keydown.enter="loadBlog(1)" placeholder="Cari judul, slug, kategori..."
+                   class="lg:col-span-2 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="blogState.filters.type" class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Tipe</option><option value="artikel">Artikel</option><option value="event">Event</option>
+            </select>
+            <select x-model="blogState.filters.status" class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Status</option><option value="published">Published</option><option value="draft">Draft</option>
+            </select>
+            <div class="flex gap-2">
+              <button @click="loadBlog(1)" class="flex-1 min-h-[44px] px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Terapkan</button>
+              <button @click="resetBlogFilters()" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition" title="Reset filter"><i class="fa-solid fa-rotate-left"></i></button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[760px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Konten</th>
+                    <th class="px-4 py-3 font-bold">Tipe</th>
+                    <th class="px-4 py-3 font-bold">Status</th>
+                    <th class="px-4 py-3 font-bold">Unggulan</th>
+                    <th class="px-4 py-3 font-bold">Diperbarui</th>
+                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr x-show="blogState.loading"><td colspan="6" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Memuat konten...</td></tr>
+                  <template x-for="item in blogState.items" :key="item.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3">
+                        <p class="font-bold text-slate-900 max-w-[300px] truncate" x-text="item.title"></p>
+                        <p class="text-[10px] text-slate-500 font-mono truncate max-w-[300px]" x-text="'/' + item.slug"></p>
+                        <p class="text-[10px] text-slate-400 truncate max-w-[300px]" x-text="item.excerpt"></p>
+                      </td>
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="item.type === 'event' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-700'" x-text="item.type === 'event' ? 'Event' : 'Artikel'"></span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="item.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'" x-text="item.status === 'published' ? 'Published' : 'Draft'"></span>
+                      </td>
+                      <td class="px-4 py-3 text-[10px]" x-text="item.isFeatured ? 'Ya' : '-'"></td>
+                      <td class="px-4 py-3 text-[10px] text-slate-500 whitespace-nowrap" x-text="formatDateTime(item.updatedAt)"></td>
+                      <td class="px-4 py-3">
+                        <div class="flex justify-end gap-1.5">
+                          <button @click="editBlogPost(item.id)" class="min-h-[40px] px-3 py-2 rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen"></i><span>Edit</span>
+                          </button>
+                          <button @click="deleteBlogPost(item)" class="min-h-[40px] px-3 py-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-trash"></i><span>Hapus</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!blogState.loading && !blogState.items.length"><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada konten blog yang cocok.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Halaman <span class="font-bold" x-text="blogState.pagination.page"></span> dari <span class="font-bold" x-text="blogState.pagination.totalPages"></span> • Total <span class="font-bold" x-text="blogState.pagination.total"></span></span>
+              <div class="flex gap-2">
+                <button @click="loadBlog(blogState.pagination.page - 1)" :disabled="blogState.pagination.page <= 1 || blogState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Sebelumnya</button>
+                <button @click="loadBlog(blogState.pagination.page + 1)" :disabled="blogState.pagination.page >= blogState.pagination.totalPages || blogState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+                <section x-show="activeSection === 'leads'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Lead Magnet</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Daftar email yang mengisi form lead magnet di halaman Blog.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button @click="deleteSelectedLeads()" :disabled="!leadsState.selectedIds.length" class="min-h-[44px] px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition inline-flex items-center gap-2 disabled:opacity-40">
+                <i class="fa-solid fa-trash"></i><span>Hapus Terpilih (<span x-text="leadsState.selectedIds.length"></span>)</span>
+              </button>
+              <a :href="exportUrl('leads')" target="_blank" rel="noopener" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-2">
+                <i class="fa-solid fa-file-csv"></i><span>Ekspor CSV</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Total Lead</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="leadsState.stats.total"></p>
+            </div>
+            <div class="bg-white border border-emerald-200 rounded-xl p-4 shadow-sm">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Hari Ini</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="leadsState.stats.today"></p>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">7 Hari Terakhir</p>
+              <p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="leadsState.stats.last7"></p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input type="text" x-model="leadsState.filters.q" @keydown.enter="loadLeads(1)" placeholder="Cari email atau sumber..."
+                   class="sm:col-span-3 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            <button @click="loadLeads(1)" class="min-h-[44px] px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Cari</button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[560px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 w-10"></th>
+                    <th class="px-4 py-3 font-bold">Email</th>
+                    <th class="px-4 py-3 font-bold">Sumber</th>
+                    <th class="px-4 py-3 font-bold">Masuk</th>
+                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr x-show="leadsState.loading"><td colspan="5" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Memuat lead...</td></tr>
+                  <template x-for="lead in leadsState.items" :key="lead.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3">
+                        <input type="checkbox" :checked="leadsState.selectedIds.includes(lead.id)" @change="toggleLead(lead.id)" class="w-4 h-4 rounded border-slate-300 text-indigo-600" :aria-label="'Pilih ' + lead.email">
+                      </td>
+                      <td class="px-4 py-3 font-semibold text-slate-900" x-text="lead.email"></td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-semibold" x-text="lead.source"></span></td>
+                      <td class="px-4 py-3 text-[10px] text-slate-500 whitespace-nowrap" x-text="formatDateTime(lead.createdAt)"></td>
+                      <td class="px-4 py-3 text-right">
+                        <button @click="deleteLead(lead)" class="min-h-[40px] px-3 py-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                          <i class="fa-solid fa-trash"></i><span>Hapus</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!leadsState.loading && !leadsState.items.length"><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada lead magnet masuk.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Halaman <span class="font-bold" x-text="leadsState.pagination.page"></span> dari <span class="font-bold" x-text="leadsState.pagination.totalPages"></span> • Total <span class="font-bold" x-text="leadsState.pagination.total"></span></span>
+              <div class="flex gap-2">
+                <button @click="loadLeads(leadsState.pagination.page - 1)" :disabled="leadsState.pagination.page <= 1 || leadsState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Sebelumnya</button>
+                <button @click="loadLeads(leadsState.pagination.page + 1)" :disabled="leadsState.pagination.page >= leadsState.pagination.totalPages || leadsState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+                <section x-show="activeSection === 'ads'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Ruang Iklan Blog</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola 4 slot iklan. Isi gambar/link atau HTML kustom; kosongkan untuk menampilkan placeholder.</p>
+            </div>
+          </div>
+
+          <div x-show="adsLoading" class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            <i class="fa-solid fa-circle-notch fa-spin text-indigo-600 mr-2"></i>Memuat slot iklan...
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+            <template x-for="slot in ads" :key="slot.slotKey">
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <p class="text-sm font-bold text-slate-900" x-text="slot.slotKey"></p>
+                    <p class="text-[10px] text-slate-400 font-mono" x-text="'data-ad-slot=&quot;' + slot.slotKey + '&quot;'"></p>
+                  </div>
+                  <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer" :class="slot.enabled ? 'text-emerald-700' : 'text-slate-500'">
+                    <input type="checkbox" x-model="slot.enabled" class="w-4 h-4 rounded border-slate-300 text-emerald-600">
+                    <span x-text="slot.enabled ? 'Aktif' : 'Nonaktif'"></span>
+                  </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Label Slot</label>
+                    <input type="text" x-model="slot.label" placeholder="Ruang Iklan • Banner 728×90"
+                           class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Deskripsi Placeholder</label>
+                    <input type="text" x-model="slot.description" placeholder="Slot sponsor / Google AdSense..."
+                           class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Image URL</label>
+                    <input type="text" x-model="slot.imageUrl" placeholder="https://... atau /img/banner.png"
+                           class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Link URL</label>
+                    <input type="text" x-model="slot.linkUrl" placeholder="https://..."
+                           class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">HTML Kustom <span class="text-slate-400">(opsional, menggantikan gambar/link)</span></label>
+                    <textarea x-model="slot.htmlCode" rows="4" placeholder="Tempel kode iklan / HTML di sini..."
+                              class="w-full text-xs font-mono p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500"></textarea>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="text-[10px] text-slate-400">Creative aktif: <span class="font-bold" x-text="slot.enabled ? ((slot.htmlCode || slot.imageUrl || slot.linkUrl) ? 'Ya' : 'Belum diisi') : 'Tidak (placeholder)'"></span></p>
+                  <button @click="saveAd(slot)" :disabled="!!adSaving[slot.slotKey]" class="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center gap-2 disabled:opacity-60">
+                    <i :class="adSaving[slot.slotKey] ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-floppy-disk'"></i>
+                    <span x-text="adSaving[slot.slotKey] ? 'Menyimpan...' : 'Simpan Slot'"></span>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </section>
+                <section x-show="activeSection === 'premium'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Premium &amp; Kode Aktivasi</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kelola member premium, kode aktivasi berkuota, dan riwayat redeem.</p>
+            </div>
+            <button @click="openCodeModal(null)" class="min-h-[44px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition inline-flex items-center gap-2">
+              <i class="fa-solid fa-plus"></i><span>Kode Aktivasi Baru</span>
+            </button>
+          </div>
+
+          <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="space-y-1">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-indigo-700">Kode Fallback Config</p>
+              <p class="text-sm font-extrabold font-mono text-indigo-900" x-text="premiumData.fallbackCode || '(belum diatur)'"></p>
+              <p class="text-[11px] text-indigo-700">Kode dari <span class="font-mono">api/config.php</span> tetap berlaku sebagai fallback. Kode di database dievaluasi lebih dulu.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <span class="px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-800 text-xs font-bold"><span x-text="premiumData.premiumUsers.length"></span> member premium</span>
+              <span class="px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-800 text-xs font-bold"><span x-text="premiumData.codes.length"></span> kode database</span>
+              <span class="px-3 py-1.5 rounded-full bg-white border border-indigo-200 text-indigo-800 text-xs font-bold"><span x-text="premiumData.redemptions.length"></span> riwayat redeem</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">Kode Aktivasi</h3>
+              <span x-show="premiumLoading" class="text-[11px] text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i>Memuat...</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[760px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Kode</th>
+                    <th class="px-4 py-3 font-bold">Label</th>
+                    <th class="px-4 py-3 font-bold">Pemakaian</th>
+                    <th class="px-4 py-3 font-bold">Kedaluwarsa</th>
+                    <th class="px-4 py-3 font-bold">Status</th>
+                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <template x-for="code in premiumData.codes" :key="code.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3 font-mono font-bold text-slate-900" x-text="code.code"></td>
+                      <td class="px-4 py-3 text-slate-600" x-text="code.label || '-'"></td>
+                      <td class="px-4 py-3 text-[11px]"><span class="font-bold" x-text="code.usedCount"></span> / <span x-text="code.maxUses > 0 ? code.maxUses : '∞'"></span></td>
+                      <td class="px-4 py-3 text-[11px] text-slate-500" x-text="code.expiresAt ? formatDateTime(code.expiresAt) : 'Tidak kedaluwarsa'"></td>
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="code.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'" x-text="code.active ? 'Aktif' : 'Nonaktif'"></span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="flex flex-wrap justify-end gap-1.5">
+                          <button @click="openCodeModal(code)" class="min-h-[40px] px-3 py-2 rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold transition">Edit</button>
+                          <button @click="toggleCode(code)" class="min-h-[40px] px-3 py-2 rounded-lg border text-[11px] font-bold transition" :class="code.active ? 'border-slate-300 text-slate-600 hover:bg-slate-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'" x-text="code.active ? 'Nonaktifkan' : 'Aktifkan'"></button>
+                          <button @click="deleteCode(code)" class="min-h-[40px] px-3 py-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition">Hapus</button>
+                        </div>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!premiumLoading && !premiumData.codes.length"><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada kode aktivasi di database.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-900">Member Premium</h3></div>
+              <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                <table class="w-full text-left text-xs min-w-[560px]">
+                  <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500 sticky top-0">
+                    <tr>
+                      <th class="px-4 py-3 font-bold">Pengguna</th>
+                      <th class="px-4 py-3 font-bold">Status</th>
+                      <th class="px-4 py-3 font-bold">Referral</th>
+                      <th class="px-4 py-3 font-bold">Login Terakhir</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <template x-for="user in premiumData.premiumUsers" :key="user.id">
+                      <tr>
+                        <td class="px-4 py-3">
+                          <p class="font-semibold text-slate-800" x-text="user.name"></p>
+                          <p class="text-[10px] text-slate-500" x-text="user.email"></p>
+                        </td>
+                        <td class="px-4 py-3 text-[10px]" x-text="user.status === 'active' ? 'Aktif' : 'Ditangguhkan'"></td>
+                        <td class="px-4 py-3 text-[10px] font-mono" x-text="user.referralCode"></td>
+                        <td class="px-4 py-3 text-[10px] text-slate-500" x-text="formatDate(user.lastLoginAt)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!premiumLoading && !premiumData.premiumUsers.length"><td colspan="4" class="px-4 py-6 text-center text-slate-400">Belum ada member premium.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-4 py-3 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-900">Riwayat Redeem Terbaru</h3></div>
+              <div class="overflow-x-auto max-h-80 overflow-y-auto">
+                <table class="w-full text-left text-xs min-w-[520px]">
+                  <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500 sticky top-0">
+                    <tr>
+                      <th class="px-4 py-3 font-bold">Kode</th>
+                      <th class="px-4 py-3 font-bold">Pengguna</th>
+                      <th class="px-4 py-3 font-bold">Waktu</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    <template x-for="item in premiumData.redemptions" :key="item.id">
+                      <tr>
+                        <td class="px-4 py-3 font-mono font-semibold text-slate-800" x-text="item.codeUsed"></td>
+                        <td class="px-4 py-3">
+                          <p class="text-[11px] font-semibold text-slate-700" x-text="item.userName"></p>
+                          <p class="text-[10px] text-slate-500" x-text="item.userEmail"></p>
+                        </td>
+                        <td class="px-4 py-3 text-[10px] text-slate-500" x-text="formatDateTime(item.redeemedAt)"></td>
+                      </tr>
+                    </template>
+                    <tr x-show="!premiumLoading && !premiumData.redemptions.length"><td colspan="3" class="px-4 py-6 text-center text-slate-400">Belum ada riwayat redeem.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+                <section x-show="activeSection === 'affiliate'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Afiliasi</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau klik, signup, referral premium, dan catat pembayaran komisi.</p>
+            </div>
+            <a :href="exportUrl('affiliate')" target="_blank" rel="noopener" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-2">
+              <i class="fa-solid fa-file-csv"></i><span>Ekspor CSV</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">Klik</p><p class="text-xl font-extrabold text-slate-900 mt-1" x-text="affiliateData.summary.clicks"></p></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">Signup</p><p class="text-xl font-extrabold text-slate-900 mt-1" x-text="affiliateData.summary.signups"></p></div>
+            <div class="bg-white rounded-xl border border-amber-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-amber-700">Referral Premium</p><p class="text-xl font-extrabold text-slate-900 mt-1" x-text="affiliateData.summary.premiumReferrals"></p></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">Komisi Earned</p><p class="text-base font-extrabold text-slate-900 mt-1" x-text="formatRupiah(affiliateData.summary.commissionEarned)"></p><p class="text-[9px] text-slate-400" x-text="formatRupiah(affiliateData.summary.commissionRate) + ' / referral'"></p></div>
+            <div class="bg-white rounded-xl border border-emerald-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-emerald-700">Sudah Dibayar</p><p class="text-base font-extrabold text-slate-900 mt-1" x-text="formatRupiah(affiliateData.summary.commissionPaid)"></p></div>
+            <div class="bg-white rounded-xl border border-rose-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-rose-700">Belum Dibayar</p><p class="text-base font-extrabold text-slate-900 mt-1" x-text="formatRupiah(affiliateData.summary.commissionOutstanding)"></p></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <input type="text" x-model="affiliateFilters.q" @keydown.enter="loadAffiliate()" placeholder="Cari nama, email, kode referral..."
+                   class="sm:col-span-3 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            <div class="flex gap-2">
+              <button @click="loadAffiliate()" class="flex-1 min-h-[44px] px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Cari</button>
+              <button @click="resetAffiliateFilters()" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+              <h3 class="text-sm font-bold text-slate-900">Mitra Afiliasi Aktif</h3>
+              <span x-show="affiliateLoading" class="text-[11px] text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-1"></i>Memuat...</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[880px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Mitra</th>
+                    <th class="px-4 py-3 font-bold">Kode</th>
+                    <th class="px-4 py-3 font-bold">Klik</th>
+                    <th class="px-4 py-3 font-bold">Signup</th>
+                    <th class="px-4 py-3 font-bold">Premium</th>
+                    <th class="px-4 py-3 font-bold">Earned</th>
+                    <th class="px-4 py-3 font-bold">Paid</th>
+                    <th class="px-4 py-3 font-bold">Outstanding</th>
+                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <template x-for="aff in affiliateData.affiliates" :key="aff.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3">
+                        <p class="font-semibold text-slate-900" x-text="aff.name"></p>
+                        <p class="text-[10px] text-slate-500" x-text="aff.email"></p>
+                      </td>
+                      <td class="px-4 py-3 font-mono text-[11px] font-bold text-indigo-700" x-text="aff.referralCode"></td>
+                      <td class="px-4 py-3" x-text="aff.clicks"></td>
+                      <td class="px-4 py-3" x-text="aff.signups"></td>
+                      <td class="px-4 py-3 font-bold text-amber-700" x-text="aff.premiumReferrals"></td>
+                      <td class="px-4 py-3 text-[11px]" x-text="formatRupiah(aff.commissionEarned)"></td>
+                      <td class="px-4 py-3 text-[11px] text-emerald-700" x-text="formatRupiah(aff.commissionPaid)"></td>
+                      <td class="px-4 py-3 text-[11px] font-bold" :class="aff.commissionOutstanding > 0 ? 'text-rose-600' : 'text-slate-500'" x-text="formatRupiah(aff.commissionOutstanding)"></td>
+                      <td class="px-4 py-3 text-right">
+                        <button @click="openAffiliateDetail(aff.id)" class="min-h-[40px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                          <i class="fa-solid fa-eye"></i><span>Detail</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!affiliateLoading && !affiliateData.affiliates.length"><td colspan="9" class="px-4 py-8 text-center text-slate-400">Belum ada mitra afiliasi dengan aktivitas.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100"><h3 class="text-sm font-bold text-slate-900">Riwayat Payout Terbaru</h3></div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[760px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Mitra</th>
+                    <th class="px-4 py-3 font-bold">Referral</th>
+                    <th class="px-4 py-3 font-bold">Nominal</th>
+                    <th class="px-4 py-3 font-bold">Status</th>
+                    <th class="px-4 py-3 font-bold">Dibayar</th>
+                    <th class="px-4 py-3 font-bold">Catatan</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <template x-for="payout in affiliateData.payouts" :key="payout.id">
+                    <tr>
+                      <td class="px-4 py-3"><p class="font-semibold text-slate-800" x-text="payout.affiliateName"></p><p class="text-[10px] text-slate-500" x-text="payout.affiliateEmail"></p></td>
+                      <td class="px-4 py-3"><p class="text-[11px]" x-text="payout.referredName"></p><p class="text-[10px] text-slate-500" x-text="payout.referredEmail"></p></td>
+                      <td class="px-4 py-3 font-semibold" x-text="formatRupiah(payout.amount)"></td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="payout.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'" x-text="payout.status === 'paid' ? 'Dibayar' : 'Belum Dibayar'"></span></td>
+                      <td class="px-4 py-3 text-[10px] text-slate-500" x-text="formatDateTime(payout.paidAt)"></td>
+                      <td class="px-4 py-3 text-[10px] text-slate-500 max-w-[220px] truncate" x-text="payout.note || '-'"></td>
+                    </tr>
+                  </template>
+                  <tr x-show="!affiliateLoading && !affiliateData.payouts.length"><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat payout.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+                <section x-show="activeSection === 'ai'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">AI Monitor</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau penggunaan AI, riwayat prompt/respons, dan status provider. API key tidak ditampilkan.</p>
+            </div>
+            <a :href="exportUrl('ai')" target="_blank" rel="noopener" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-2">
+              <i class="fa-solid fa-file-csv"></i><span>Ekspor Usage</span>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">Total Panggilan</p><p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="aiData.stats.totalCalls"></p></div>
+            <div class="bg-white border border-indigo-200 rounded-xl p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-indigo-700">7 Hari</p><p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="aiData.stats.calls7"></p></div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">30 Hari</p><p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="aiData.stats.calls30"></p></div>
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">Batas / Jam</p><p class="text-2xl font-extrabold text-slate-900 mt-1" x-text="aiData.stats.maxPerHour"></p></div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-3">
+              <h3 class="text-sm font-bold text-slate-900">Status Provider</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <template x-for="provider in aiData.stats.providers" :key="provider.id">
+                  <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-800" x-text="provider.label"></p>
+                      <p class="text-[10px] text-slate-500 font-mono truncate" x-text="provider.id + (provider.model ? ' • ' + provider.model : '')"></p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0" :class="provider.configured ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'" x-text="provider.configured ? 'API Key Siap' : 'Belum Ada Key'"></span>
+                  </div>
+                </template>
+                <p x-show="!aiData.stats.providers.length" class="text-xs text-slate-400">Tidak ada provider aktif di config.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <template x-for="usage in aiData.stats.providerUsage" :key="usage.provider">
+                  <span class="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-semibold">
+                    <span x-text="usage.provider + ': ' + usage.calls + ' panggilan'"></span>
+                  </span>
+                </template>
+              </div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm space-y-2.5">
+              <h3 class="text-sm font-bold text-slate-900">Pengguna Teraktif</h3>
+              <template x-if="aiData.stats.topUsers.length">
+                <div class="space-y-2">
+                  <template x-for="user in aiData.stats.topUsers" :key="user.userId">
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 rounded-lg px-3 py-2">
+                      <div class="min-w-0"><p class="text-[11px] font-semibold text-slate-800 truncate" x-text="user.name"></p><p class="text-[9px] text-slate-500 truncate" x-text="user.email"></p></div>
+                      <span class="text-xs font-extrabold text-indigo-700 shrink-0" x-text="user.calls"></span>
+                    </div>
+                  </template>
+                </div>
+              </template>
+              <p x-show="!aiData.stats.topUsers.length" class="text-xs text-slate-400">Belum ada penggunaan AI.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            <input type="text" x-model="aiFilters.q" @keydown.enter="loadAi(1)" placeholder="Cari pengguna, email, model..."
+                   class="sm:col-span-2 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="aiFilters.provider" class="sm:col-span-1 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Provider</option>
+              <template x-for="provider in aiData.stats.providers" :key="provider.id">
+                <option :value="provider.id" x-text="provider.label"></option>
+              </template>
+            </select>
+            <div class="sm:col-span-2 flex gap-2">
+              <button @click="loadAi(1)" class="flex-1 min-h-[44px] px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Terapkan</button>
+              <button @click="resetAiFilters()" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[820px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Pengguna</th>
+                    <th class="px-4 py-3 font-bold">Provider / Model</th>
+                    <th class="px-4 py-3 font-bold">Prompt</th>
+                    <th class="px-4 py-3 font-bold">Waktu</th>
+                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr x-show="aiLoading"><td colspan="5" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Memuat riwayat AI...</td></tr>
+                  <template x-for="item in aiData.items" :key="item.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3"><p class="font-semibold text-slate-800" x-text="item.userName"></p><p class="text-[10px] text-slate-500" x-text="item.userEmail"></p></td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold" x-text="item.provider"></span><p class="text-[10px] text-slate-500 mt-1" x-text="item.model"></p></td>
+                      <td class="px-4 py-3"><p class="text-[10px] text-slate-600 max-w-[320px] line-clamp-2" x-text="item.promptPreview"></p></td>
+                      <td class="px-4 py-3 text-[10px] text-slate-500 whitespace-nowrap" x-text="formatDateTime(item.createdAt)"></td>
+                      <td class="px-4 py-3 text-right">
+                        <button @click="openAiDetail(item.id)" class="min-h-[40px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                          <i class="fa-solid fa-eye"></i><span>Detail</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!aiLoading && !aiData.items.length"><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat penggunaan AI.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Halaman <span class="font-bold" x-text="aiData.pagination.page"></span> dari <span class="font-bold" x-text="aiData.pagination.totalPages"></span> • Total <span class="font-bold" x-text="aiData.pagination.total"></span></span>
+              <div class="flex gap-2">
+                <button @click="loadAi(aiData.pagination.page - 1)" :disabled="aiData.pagination.page <= 1 || aiLoading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Sebelumnya</button>
+                <button @click="loadAi(aiData.pagination.page + 1)" :disabled="aiData.pagination.page >= aiData.pagination.totalPages || aiLoading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+                <section x-show="activeSection === 'settings'" x-transition.opacity class="space-y-5">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900">Pengaturan</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Profil admin, password, dan informasi konfigurasi sistem.</p>
+          </div>
+
+          <p x-show="settingsError" x-text="settingsError" class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-700"></p>
+          <div x-show="settingsLoading && !settingsData" class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            <i class="fa-solid fa-circle-notch fa-spin text-indigo-600 mr-2"></i>Memuat pengaturan...
+          </div>
+
+          <template x-if="settingsData">
+            <div class="space-y-5">
+              <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-5">
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Profil Admin</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Email saat ini: <span class="font-semibold text-slate-700" x-text="settingsData.admin.email"></span></p>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Admin</label>
+                    <input type="text" x-model="profileForm.name" @keydown.enter="saveAdminProfile()"
+                           class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                  </div>
+                  <button @click="saveAdminProfile()" :disabled="profileSaving" class="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center gap-2 disabled:opacity-60">
+                    <i :class="profileSaving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-floppy-disk'"></i><span x-text="profileSaving ? 'Menyimpan...' : 'Simpan Profil'"></span>
+                  </button>
+
+                  <div class="border-t border-slate-100 pt-3 space-y-2">
+                    <div>
+                      <p class="text-xs font-bold text-slate-800">Ubah Email Admin</p>
+                      <p class="text-[10px] text-slate-500">Perlu konfirmasi password saat ini. Setelah berhasil, login berikutnya memakai email baru.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <input type="email" x-model="emailForm.email" placeholder="emailbaru@domain.com" autocomplete="email"
+                             class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                      <input type="password" x-model="emailForm.currentPassword" placeholder="Password saat ini" autocomplete="current-password" @keydown.enter="changeAdminEmail()"
+                             class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <button @click="changeAdminEmail()" :disabled="emailSaving" class="min-h-[44px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition inline-flex items-center gap-2 disabled:opacity-60">
+                      <i :class="emailSaving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-envelope-circle-check'"></i><span x-text="emailSaving ? 'Menyimpan...' : 'Ubah Email'"></span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Ganti Password Admin</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Minimal 8 karakter. Gunakan password yang kuat dan unik.</p>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input type="password" x-model="passwordForm.currentPassword" autocomplete="current-password" placeholder="Password saat ini"
+                           class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                    <input type="password" x-model="passwordForm.newPassword" autocomplete="new-password" placeholder="Password baru"
+                           class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                    <input type="password" x-model="passwordForm.confirmPassword" autocomplete="new-password" placeholder="Ulangi password baru" @keydown.enter="changeAdminPassword()"
+                           class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+                  </div>
+                  <button @click="changeAdminPassword()" :disabled="passwordSaving" class="min-h-[44px] px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-700 text-white text-xs font-bold transition inline-flex items-center gap-2 disabled:opacity-60">
+                    <i :class="passwordSaving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-key'"></i><span x-text="passwordSaving ? 'Memproses...' : 'Ubah Password'"></span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Informasi Konfigurasi</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Nilai rahasia (API key, password SMTP) tidak pernah ditampilkan di panel.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Mode Email</p><p class="font-semibold text-slate-800 mt-1" x-text="settingsData.config.mailMode"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">URL Aplikasi</p><p class="font-semibold text-slate-800 mt-1 break-all" x-text="settingsData.config.appUrl"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">URL Admin</p><p class="font-semibold text-slate-800 mt-1 break-all" x-text="settingsData.config.adminUrl"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Kode Fallback Config</p><p class="font-mono font-bold text-slate-800 mt-1" x-text="settingsData.config.fallbackLicenseCode || '-'"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Komisi Afiliasi</p><p class="font-semibold text-slate-800 mt-1" x-text="formatRupiah(settingsData.config.affiliateCommission)"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Batas AI / Jam</p><p class="font-semibold text-slate-800 mt-1" x-text="settingsData.config.aiMaxPerHour"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">TTL Verifikasi Email</p><p class="font-semibold text-slate-800 mt-1" x-text="Math.round(settingsData.config.verificationTtl / 60) + ' menit'"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">TTL Reset Password</p><p class="font-semibold text-slate-800 mt-1" x-text="Math.round(settingsData.config.passwordResetTtl / 60) + ' menit'"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Cooldown Kirim Ulang</p><p class="font-semibold text-slate-800 mt-1" x-text="settingsData.config.tokenCooldown + ' detik'"></p></div>
+                </div>
+                <div class="space-y-2">
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Provider AI</p>
+                  <div class="flex flex-wrap gap-2">
+                    <template x-for="provider in settingsData.config.providers" :key="provider.id">
+                      <span class="px-3 py-1.5 rounded-full border text-[11px] font-semibold" :class="provider.configured ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-800'">
+                        <span x-text="provider.label + ' • ' + (provider.configured ? 'API key siap' : 'belum ada key')"></span>
+                      </span>
+                    </template>
+                    <span x-show="!settingsData.config.providers.length" class="text-[11px] text-slate-400">Tidak ada provider AI aktif.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-100">
+                  <h3 class="text-sm font-bold text-slate-900">Daftar Admin</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Untuk mempromosikan member menjadi admin, buka menu Pengguna → Detail → Jadikan Admin.</p>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left text-xs min-w-[560px]">
+                    <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <th class="px-4 py-3 font-bold">Admin</th>
+                        <th class="px-4 py-3 font-bold">Status</th>
+                        <th class="px-4 py-3 font-bold">Login Terakhir</th>
+                        <th class="px-4 py-3 font-bold">Dibuat</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <template x-for="item in settingsData.admins" :key="item.id">
+                        <tr>
+                          <td class="px-4 py-3">
+                            <p class="font-semibold text-slate-800" x-text="item.name + (item.isSelf ? ' (Kamu)' : '')"></p>
+                            <p class="text-[10px] text-slate-500" x-text="item.email"></p>
+                          </td>
+                          <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="item.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'" x-text="item.status === 'active' ? 'Aktif' : 'Ditangguhkan'"></span></td>
+                          <td class="px-4 py-3 text-[10px] text-slate-500" x-text="formatDateTime(item.lastLoginAt)"></td>
+                          <td class="px-4 py-3 text-[10px] text-slate-500" x-text="formatDate(item.createdAt)"></td>
+                        </tr>
+                      </template>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </template>
+        </section>
+                <section x-show="activeSection === 'audit'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Audit Log Admin</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Jejak aktivitas admin: login, perubahan pengguna, konten, kode, payout, dan lainnya.</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            <input type="text" x-model="auditState.filters.q" @keydown.enter="loadAudit(1)" placeholder="Cari aksi, target, nama/email admin..."
+                   class="sm:col-span-2 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="auditState.filters.action" class="sm:col-span-1 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Aksi</option>
+              <template x-for="act in auditState.actions" :key="act">
+                <option :value="act" x-text="act"></option>
+              </template>
+            </select>
+            <div class="sm:col-span-2 flex gap-2">
+              <button @click="loadAudit(1)" class="flex-1 min-h-[44px] px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Terapkan</button>
+              <button @click="resetAuditFilters()" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[820px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Waktu</th>
+                    <th class="px-4 py-3 font-bold">Admin</th>
+                    <th class="px-4 py-3 font-bold">Aksi</th>
+                    <th class="px-4 py-3 font-bold">Target</th>
+                    <th class="px-4 py-3 font-bold">Detail</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr x-show="auditState.loading"><td colspan="5" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Memuat audit log...</td></tr>
+                  <template x-for="log in auditState.items" :key="log.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3 text-[10px] text-slate-500 whitespace-nowrap" x-text="formatDateTime(log.createdAt)"></td>
+                      <td class="px-4 py-3">
+                        <p class="text-[11px] font-semibold text-slate-800" x-text="log.adminName"></p>
+                        <p class="text-[10px] text-slate-500" x-text="log.adminEmail || '-'"></p>
+                      </td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-bold" x-text="log.action"></span></td>
+                      <td class="px-4 py-3 text-[10px] text-slate-600">
+                        <span x-text="log.targetType ? log.targetType + ' #' + (log.targetId || '-') : '-'"></span>
+                      </td>
+                      <td class="px-4 py-3 text-[10px] text-slate-500 font-mono max-w-[300px] break-all" x-text="log.meta ? JSON.stringify(log.meta) : '-'"></td>
+                    </tr>
+                  </template>
+                  <tr x-show="!auditState.loading && !auditState.items.length"><td colspan="5" class="px-4 py-8 text-center text-slate-400">Belum ada audit log.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Halaman <span class="font-bold" x-text="auditState.pagination.page"></span> dari <span class="font-bold" x-text="auditState.pagination.totalPages"></span> • Total <span class="font-bold" x-text="auditState.pagination.total"></span></span>
+              <div class="flex gap-2">
+                <button @click="loadAudit(auditState.pagination.page - 1)" :disabled="auditState.pagination.page <= 1 || auditState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Sebelumnya</button>
+                <button @click="loadAudit(auditState.pagination.page + 1)" :disabled="auditState.pagination.page >= auditState.pagination.totalPages || auditState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <div x-show="userDetailOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.self="closeUserDetail()" class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-3 z-10">
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-slate-900 text-base truncate">Detail Pengguna</h3>
+              <p class="text-[11px] text-slate-500 truncate" x-text="userDetail && userDetail.user ? userDetail.user.email : 'Memuat...'"></p>
+            </div>
+            <button @click="closeUserDetail()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="p-5 space-y-5">
+            <div x-show="userDetailLoading" class="py-10 text-center text-sm text-slate-500">
+              <i class="fa-solid fa-circle-notch fa-spin text-indigo-600 mr-2"></i>Memuat detail pengguna...
+            </div>
+
+            <template x-if="userDetail && !userDetailLoading">
+              <div class="space-y-5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="userDetail.user.plan === 'premium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'" x-text="userDetail.user.plan === 'premium' ? 'Premium' : 'Gratis'"></span>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="userDetail.user.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'" x-text="userDetail.user.role === 'admin' ? 'Admin' : 'Member'"></span>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="userDetail.user.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'" x-text="userDetail.user.status === 'active' ? 'Aktif' : 'Ditangguhkan'"></span>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold" :class="userDetail.user.emailVerified ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'" x-text="userDetail.user.emailVerified ? 'Email Terverifikasi' : 'Email Belum Verifikasi'"></span>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Aksi Admin</p>
+                  <div class="flex flex-wrap gap-2">
+                    <button @click="runUserAction(userDetail.user.emailVerified ? 'unverify_email' : 'verify_email')" :disabled="userActionLoading" class="min-h-[40px] px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition disabled:opacity-50" x-text="userDetail.user.emailVerified ? 'Cabut Verifikasi' : 'Verifikasi Email'"></button>
+                    <button @click="runUserAction('set_plan', { plan: userDetail.user.plan === 'premium' ? 'free' : 'premium' })" :disabled="userActionLoading" class="min-h-[40px] px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold transition disabled:opacity-50" x-text="userDetail.user.plan === 'premium' ? 'Jadikan Gratis' : 'Jadikan Premium'"></button>
+                    <button @click="runUserAction(userDetail.user.status === 'active' ? 'suspend' : 'activate')" :disabled="userActionLoading || (userDetail.user.id === adminUser.id && userDetail.user.status === 'active')" class="min-h-[40px] px-3 py-2 rounded-lg text-white text-[11px] font-bold transition disabled:opacity-40"
+                            :class="userDetail.user.status === 'active' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'" x-text="userDetail.user.status === 'active' ? 'Tangguhkan Akun' : 'Aktifkan Akun'"></button>
+                    <button @click="runUserAction('set_role', { role: userDetail.user.role === 'admin' ? 'member' : 'admin' })" :disabled="userActionLoading || (userDetail.user.id === adminUser.id && userDetail.user.role === 'admin')" class="min-h-[40px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition disabled:opacity-40" x-text="userDetail.user.role === 'admin' ? 'Turunkan ke Member' : 'Jadikan Admin'"></button>
+                    <button @click="runUserAction('reset_data')" :disabled="userActionLoading" class="min-h-[40px] px-3 py-2 rounded-lg border border-rose-300 text-rose-700 hover:bg-rose-50 text-[11px] font-bold transition disabled:opacity-50">Reset Diagnosis &amp; Progres</button>
+                    <button @click="runUserAction('send_password_reset')" :disabled="userActionLoading" class="min-h-[40px] px-3 py-2 rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold transition disabled:opacity-50">Kirim Reset Password</button>
+                  </div>
+                  <p class="text-[10px] text-slate-400">Login terakhir: <span x-text="formatDateTime(userDetail.user.lastLoginAt)"></span> • Terdaftar: <span x-text="formatDateTime(userDetail.user.createdAt)"></span></p>
+                </div>
+
+                <div class="space-y-2">
+                  <h4 class="text-sm font-bold text-slate-900">Profil Usaha</h4>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Nama Bisnis</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.namaBisnis || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Jenis Usaha</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.jenisUsaha || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Produk Utama</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.produkUtama || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Lokasi</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.lokasi || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Target Pembeli</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.targetPembeli || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Harga Jual</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.hargaJual || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Keunggulan</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.keunggulan || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Channel</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.channel || '-'"></p></div>
+                    <div class="bg-slate-50 rounded-lg p-2.5"><p class="text-[10px] text-slate-500 font-semibold">Tone Komunikasi</p><p class="font-semibold text-slate-800 mt-0.5" x-text="userDetail.profile.toneKomunikasi || '-'"></p></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3.5 space-y-1.5">
+                    <h4 class="text-xs font-bold text-indigo-900">Diagnosis &amp; Roadmap</h4>
+                    <template x-if="userDetail.diagnosis">
+                      <div class="text-[11px] text-indigo-800 space-y-0.5">
+                        <p>Fase <span class="font-bold" x-text="userDetail.diagnosis.phase"></span> • Skor <span class="font-bold" x-text="userDetail.diagnosis.score + '/12'"></span></p>
+                        <p class="text-indigo-600" x-text="'Selesai: ' + formatDateTime(userDetail.diagnosis.completedAt)"></p>
+                      </div>
+                    </template>
+                    <template x-if="!userDetail.diagnosis"><p class="text-[11px] text-indigo-700">Belum mengisi diagnosis.</p></template>
+                    <div class="pt-1">
+                      <p class="text-[10px] text-indigo-700 font-semibold mb-1">Langkah roadmap selesai (<span x-text="userDetail.completedSteps.length"></span>)</p>
+                      <div class="flex flex-wrap gap-1">
+                        <template x-for="(step, idx) in userDetail.completedSteps" :key="idx">
+                          <span class="px-2 py-0.5 rounded-full bg-white border border-indigo-200 text-indigo-700 text-[9px] font-semibold" x-text="step"></span>
+                        </template>
+                        <span x-show="!userDetail.completedSteps.length" class="text-[10px] text-indigo-600">Belum ada langkah selesai.</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 space-y-2">
+                    <h4 class="text-xs font-bold text-emerald-900">Afiliasi</h4>
+                    <div class="grid grid-cols-2 gap-2 text-[11px]">
+                      <div class="bg-white rounded-lg p-2 border border-emerald-100"><p class="text-[9px] text-emerald-600 font-semibold">Klik</p><p class="font-bold text-emerald-900" x-text="userDetail.affiliate.clicks"></p></div>
+                      <div class="bg-white rounded-lg p-2 border border-emerald-100"><p class="text-[9px] text-emerald-600 font-semibold">Signup</p><p class="font-bold text-emerald-900" x-text="userDetail.affiliate.signups"></p></div>
+                      <div class="bg-white rounded-lg p-2 border border-emerald-100"><p class="text-[9px] text-emerald-600 font-semibold">Referral Premium</p><p class="font-bold text-emerald-900" x-text="userDetail.affiliate.premiumReferrals"></p></div>
+                      <div class="bg-white rounded-lg p-2 border border-emerald-100"><p class="text-[9px] text-emerald-600 font-semibold">Estimasi Komisi</p><p class="font-bold text-emerald-900" x-text="formatRupiah(userDetail.affiliate.commission)"></p></div>
+                    </div>
+                    <p class="text-[10px] text-emerald-700">Kode referral: <span class="font-mono font-bold" x-text="userDetail.user.referralCode"></span> • Direferensikan oleh: <span x-text="userDetail.user.referredBy || '-'"></span></p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="border border-slate-200 rounded-xl p-3.5 space-y-2">
+                    <h4 class="text-xs font-bold text-slate-900">Riwayat Aktivasi</h4>
+                    <template x-if="userDetail.activationHistory.length">
+                      <div class="space-y-1.5">
+                        <template x-for="item in userDetail.activationHistory" :key="item.id">
+                          <div class="flex justify-between gap-2 text-[10px] bg-slate-50 rounded-lg px-2.5 py-2">
+                            <span class="font-mono font-bold text-slate-700" x-text="item.codeUsed"></span>
+                            <span class="text-slate-500 shrink-0" x-text="formatDate(item.redeemedAt)"></span>
+                          </div>
+                        </template>
+                      </div>
+                    </template>
+                    <p x-show="!userDetail.activationHistory.length" class="text-[11px] text-slate-400">Belum ada aktivasi kode.</p>
+                  </div>
+                  <div class="border border-slate-200 rounded-xl p-3.5 space-y-2">
+                    <h4 class="text-xs font-bold text-slate-900">Riwayat AI Terbaru</h4>
+                    <template x-if="userDetail.aiRecent.length">
+                      <div class="space-y-1.5">
+                        <template x-for="ai in userDetail.aiRecent" :key="ai.id">
+                          <div class="bg-slate-50 rounded-lg px-2.5 py-2 text-[10px]">
+                            <p class="font-semibold text-slate-700" x-text="ai.provider + ' • ' + ai.model"></p>
+                            <p class="text-slate-500 truncate" x-text="ai.promptPreview"></p>
+                            <p class="text-[9px] text-slate-400" x-text="formatDateTime(ai.createdAt)"></p>
+                          </div>
+                        </template>
+                      </div>
+                    </template>
+                    <p x-show="!userDetail.aiRecent.length" class="text-[11px] text-slate-400">Belum ada riwayat AI.</p>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div x-show="blogModalOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.self="closeBlogModal()" class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-3 z-10">
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-base" x-text="blogForm.id ? 'Edit Konten Blog' : 'Buat Konten Baru'"></h3>
+              <p class="text-[11px] text-slate-500">Konten published langsung tampil di tab Blog publik.</p>
+            </div>
+            <button @click="closeBlogModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+
+          <div class="p-5 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tipe Konten</label>
+                <select x-model="blogForm.type" class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+                  <option value="artikel">Artikel</option><option value="event">Event</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Status</label>
+                <select x-model="blogForm.status" class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+                  <option value="draft">Draft</option><option value="published">Published</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Judul *</label>
+                <input type="text" x-model="blogForm.title" placeholder="Judul artikel atau event"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Slug <span class="text-slate-400">(kosongkan untuk otomatis)</span></label>
+                <input type="text" x-model="blogForm.slug" placeholder="contoh: panduan-hpp-umkm"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Label / Kategori</label>
+                <input type="text" x-model="blogForm.label" placeholder="misal: Keuangan atau Event"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Teks Tanggal</label>
+                <input type="text" x-model="blogForm.dateLabel" placeholder="misal: 20 Des 2026 atau Artikel Contoh"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Waktu Baca / Mode</label>
+                <input type="text" x-model="blogForm.readTime" placeholder="misal: 5 menit atau Online"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" x-show="blogForm.type === 'event'">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Tanggal Event</label>
+                <input type="text" x-model="blogForm.eventDate" placeholder="misal: 15 Januari 2026, 19.00 WIB"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Lokasi Event</label>
+                <input type="text" x-model="blogForm.eventLocation" placeholder="misal: Online (Zoom) atau Jakarta"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ringkasan / Excerpt</label>
+              <textarea x-model="blogForm.excerpt" rows="2" placeholder="Ringkasan singkat yang tampil di kartu blog"
+                        class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Isi Konten</label>
+              <textarea x-model="blogForm.body" rows="9" placeholder="Tulis isi artikel atau detail event di sini..."
+                        class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Ikon FontAwesome</label>
+                <input type="text" x-model="blogForm.icon" placeholder="fa-solid fa-newspaper"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">URL Cover Image <span class="text-slate-400">(opsional)</span></label>
+                <input type="text" x-model="blogForm.coverImage" placeholder="https://..."
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" x-model="blogForm.isFeatured" class="w-4 h-4 rounded border-slate-300 text-indigo-600">
+              <span>Tampilkan sebagai konten unggulan (diurutkan paling atas)</span>
+            </label>
+
+            <p x-show="blogError" x-text="blogError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-xs text-rose-700"></p>
+            <div class="flex flex-col sm:flex-row justify-end gap-2 pt-1">
+              <button @click="closeBlogModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition">Batal</button>
+              <button @click="saveBlogPost()" :disabled="blogSaving" class="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center justify-center gap-2 disabled:opacity-60">
+                <i :class="blogSaving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-floppy-disk'"></i>
+                <span x-text="blogSaving ? 'Menyimpan...' : (blogForm.status === 'published' ? 'Simpan & Publish' : 'Simpan Draft')"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div x-show="codeModalOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.self="closeCodeModal()" class="bg-white w-full max-w-md rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-3 z-10">
+            <h3 class="font-extrabold text-slate-900 text-base" x-text="codeForm.id ? 'Edit Kode Aktivasi' : 'Kode Aktivasi Baru'"></h3>
+            <button @click="closeCodeModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="p-5 space-y-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode *</label>
+              <input type="text" x-model="codeForm.code" placeholder="misal: PROMOUMKM2026"
+                     class="w-full text-xs font-mono uppercase p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              <p class="text-[10px] text-slate-400 mt-1">3-64 karakter: huruf, angka, - atau _.</p>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Label / Catatan</label>
+              <input type="text" x-model="codeForm.label" placeholder="misal: Promo launching Februari"
+                     class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Maks. Pemakaian <span class="text-slate-400">(0 = unlimited)</span></label>
+                <input type="number" min="0" x-model.number="codeForm.maxUses"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kedaluwarsa <span class="text-slate-400">(opsional)</span></label>
+                <input type="datetime-local" x-model="codeForm.expiresAt"
+                       class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+              <input type="checkbox" x-model="codeForm.active" class="w-4 h-4 rounded border-slate-300 text-indigo-600">
+              <span>Kode aktif</span>
+            </label>
+            <p x-show="codeError" x-text="codeError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-xs text-rose-700"></p>
+            <div class="flex justify-end gap-2 pt-1">
+              <button @click="closeCodeModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition">Batal</button>
+              <button @click="saveCode()" :disabled="codeSaving" class="min-h-[44px] px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition inline-flex items-center gap-2 disabled:opacity-60">
+                <i :class="codeSaving ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-floppy-disk'"></i>
+                <span x-text="codeSaving ? 'Menyimpan...' : 'Simpan Kode'"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div x-show="affiliateDetailOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.self="closeAffiliateDetail()" class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-3 z-10">
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-base">Detail Mitra Afiliasi</h3>
+              <p class="text-[11px] text-slate-500" x-text="affiliateDetail && affiliateDetail.affiliate ? affiliateDetail.affiliate.name + ' • ' + affiliateDetail.affiliate.email : 'Memuat...'"></p>
+            </div>
+            <button @click="closeAffiliateDetail()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="p-5 space-y-4">
+            <div x-show="affiliateDetailLoading" class="py-10 text-center text-sm text-slate-500"><i class="fa-solid fa-circle-notch fa-spin text-indigo-600 mr-2"></i>Memuat detail afiliasi...</div>
+            <template x-if="affiliateDetail && !affiliateDetailLoading">
+              <div class="space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div class="bg-slate-50 rounded-lg p-3 border border-slate-200"><p class="text-[9px] font-bold uppercase text-slate-500">Kode</p><p class="text-xs font-mono font-bold text-indigo-700 mt-1" x-text="affiliateDetail.affiliate.referralCode"></p></div>
+                  <div class="bg-slate-50 rounded-lg p-3 border border-slate-200"><p class="text-[9px] font-bold uppercase text-slate-500">Klik / Signup</p><p class="text-sm font-bold mt-1"><span x-text="affiliateDetail.affiliate.clicks"></span> / <span x-text="affiliateDetail.affiliate.signups"></span></p></div>
+                  <div class="bg-amber-50 rounded-lg p-3 border border-amber-200"><p class="text-[9px] font-bold uppercase text-amber-700">Premium</p><p class="text-sm font-bold mt-1" x-text="affiliateDetail.affiliate.premiumReferrals"></p></div>
+                  <div class="bg-emerald-50 rounded-lg p-3 border border-emerald-200"><p class="text-[9px] font-bold uppercase text-emerald-700">Outstanding</p><p class="text-sm font-bold mt-1" x-text="formatRupiah(affiliateDetail.affiliate.commissionOutstanding)"></p></div>
+                </div>
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex justify-between gap-2">
+                    <p class="text-xs font-bold text-slate-800">Referral</p>
+                    <p class="text-[10px] text-slate-500">Komisi <span x-text="formatRupiah(affiliateDetail.affiliate.commissionEarned)"></span> • Dibayar <span x-text="formatRupiah(affiliateDetail.affiliate.commissionPaid)"></span></p>
+                  </div>
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs min-w-[620px]">
+                      <thead class="bg-white text-[10px] uppercase tracking-wide text-slate-500 border-b border-slate-100">
+                        <tr>
+                          <th class="px-3 py-2 font-bold">Pengguna</th>
+                          <th class="px-3 py-2 font-bold">Paket</th>
+                          <th class="px-3 py-2 font-bold">Komisi</th>
+                          <th class="px-3 py-2 font-bold">Status Payout</th>
+                          <th class="px-3 py-2 font-bold text-right">Aksi</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        <template x-for="ref in affiliateDetail.referrals" :key="ref.id">
+                          <tr>
+                            <td class="px-3 py-3"><p class="font-semibold text-slate-800" x-text="ref.name"></p><p class="text-[10px] text-slate-500" x-text="ref.email"></p></td>
+                            <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="ref.plan === 'premium' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-500'" x-text="ref.plan === 'premium' ? 'Premium' : 'Gratis'"></span></td>
+                            <td class="px-3 py-3 text-[11px]" x-text="formatRupiah(ref.commissionAmount)"></td>
+                            <td class="px-3 py-3">
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :class="ref.payoutStatus === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'" x-text="ref.payoutStatus === 'paid' ? 'Dibayar' : 'Belum Dibayar'"></span>
+                              <p x-show="ref.payoutStatus === 'paid'" class="text-[9px] text-slate-400 mt-0.5" x-text="formatDateTime(ref.paidAt)"></p>
+                              <p x-show="ref.note" class="text-[9px] text-slate-500 mt-0.5" x-text="'Catatan: ' + ref.note"></p>
+                            </td>
+                            <td class="px-3 py-3 text-right">
+                              <template x-if="ref.plan === 'premium'">
+                                <button x-show="ref.payoutStatus !== 'paid'" @click="openPayoutModal(affiliateDetail.affiliate, ref, 'mark_paid')" class="min-h-[40px] px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">Tandai Dibayar</button>
+                              </template>
+                              <template x-if="ref.plan === 'premium'">
+                                <button x-show="ref.payoutStatus === 'paid'" @click="openPayoutModal(affiliateDetail.affiliate, ref, 'mark_unpaid')" class="min-h-[40px] px-3 py-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[11px] font-bold transition">Batalkan Lunas</button>
+                              </template>
+                              <span x-show="ref.plan !== 'premium'" class="text-[10px] text-slate-400">Butuh premium</span>
+                            </td>
+                          </tr>
+                        </template>
+                        <tr x-show="!affiliateDetail.referrals.length"><td colspan="5" class="px-3 py-6 text-center text-slate-400">Belum ada user yang direferensikan.</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div x-show="payoutModalOpen" x-cloak x-transition.opacity class="fixed inset-0 z-[60] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.self="closePayoutModal()" class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-5 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-slate-900 text-base" x-text="payoutForm.action === 'mark_paid' ? 'Tandai Komisi Dibayar' : 'Batalkan Status Lunas'"></h3>
+              <p class="text-[11px] text-slate-500" x-text="payoutForm.referredName"></p>
+            </div>
+            <button @click="closePayoutModal()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
+            <span class="text-xs text-slate-600 font-semibold">Nominal Komisi</span>
+            <span class="text-base font-extrabold text-slate-900" x-text="formatRupiah(payoutForm.amount)"></span>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Catatan <span class="text-slate-400">(opsional)</span></label>
+            <textarea x-model="payoutForm.note" rows="3" placeholder="misal: Transfer BCA 20 Des 2026"
+                      class="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+          <p x-show="payoutError" x-text="payoutError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-xs text-rose-700"></p>
+          <div class="flex justify-end gap-2">
+            <button @click="closePayoutModal()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition">Batal</button>
+            <button @click="submitPayout()" :disabled="payoutSaving" class="min-h-[44px] px-5 py-2 rounded-xl text-white text-xs font-bold transition inline-flex items-center gap-2 disabled:opacity-60"
+                    :class="payoutForm.action === 'mark_paid' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'">
+              <i :class="payoutSaving ? 'fa-solid fa-spinner fa-spin' : (payoutForm.action === 'mark_paid' ? 'fa-solid fa-circle-check' : 'fa-solid fa-rotate-left')"></i>
+              <span x-text="payoutSaving ? 'Memproses...' : (payoutForm.action === 'mark_paid' ? 'Ya, Tandai Dibayar' : 'Ya, Batalkan Lunas')"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div x-show="aiDetailOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.self="closeAiDetail()" class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-3 z-10">
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-slate-900 text-base">Detail Riwayat AI</h3>
+              <p class="text-[11px] text-slate-500 truncate" x-text="aiDetail ? aiDetail.userName + ' • ' + aiDetail.userEmail : 'Memuat...'"></p>
+            </div>
+            <button @click="closeAiDetail()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="p-5 space-y-4">
+            <div x-show="aiDetailLoading" class="py-10 text-center text-sm text-slate-500"><i class="fa-solid fa-circle-notch fa-spin text-indigo-600 mr-2"></i>Memuat riwayat...</div>
+            <template x-if="aiDetail && !aiDetailLoading">
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                  <span class="px-2.5 py-1 rounded-full bg-violet-100 text-violet-700 font-bold" x-text="aiDetail.provider"></span>
+                  <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold" x-text="aiDetail.model || '-'"></span>
+                  <span class="text-slate-500" x-text="formatDateTime(aiDetail.createdAt)"></span>
+                </div>
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-indigo-600 mb-1">Prompt</p>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs text-slate-700 whitespace-pre-wrap max-h-56 overflow-y-auto" x-text="aiDetail.prompt"></div>
+                </div>
+                <div>
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-emerald-600 mb-1">Respons AI</p>
+                  <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-slate-700 whitespace-pre-wrap max-h-72 overflow-y-auto" x-text="aiDetail.response"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    <div x-show="toastShow" x-cloak x-transition.opacity class="fixed bottom-4 right-4 z-[70] max-w-sm">
+    <div class="rounded-xl shadow-2xl border px-4 py-3 flex items-start gap-2.5 text-xs font-semibold"
+         :class="toastType === 'error' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-emerald-50 border-emerald-200 text-emerald-800'">
+      <i class="mt-0.5" :class="toastType === 'error' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-circle-check'"></i>
+      <span class="leading-relaxed" x-text="toastMessage"></span>
+      <button @click="toastShow = false" class="ml-2 shrink-0 opacity-70 hover:opacity-100" aria-label="Tutup notifikasi">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+</body>
+</html>

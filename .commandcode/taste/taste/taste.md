@@ -1,0 +1,13 @@
+# Taste
+- When designing prompt features, every input field must be relevant to that feature's goal. Confidence: 0.9
+- When prompt input fields have a fixed set of categorical choices (e.g., style, lighting, background, mood), use dropdown/select inputs instead of free text. Confidence: 0.7
+- Before editing, read the relevant existing source files in full, and preserve all existing working features (never remove or break prior functionality while adding new features). For sizable new features, first audit the codebase in detail and present a recommended design/module list plus the open decisions that need to be chosen before implementing. Confidence: 0.8
+- Build UI mobile-first: touch targets at least 40–44px high, horizontal-scrolling tab navigation that never causes page overflow, and smooth Alpine `x-transition` animations. Confidence: 0.7
+- Communicates in Indonesian and expects explanations, UI copy, and test instructions in Indonesian, including a summary of which files were changed plus a step-by-step walkthrough for manually testing the new flow. Confidence: 0.7
+- Prefers extending the existing plain stack (Tailwind CSS + Alpine.js in a single HTML file) rather than introducing new frameworks or build tooling. Confidence: 0.7
+- Prefers a single centralized entry point for signup/login (the CTAs already present on the landing page, plus header button as alternative access) rather than repeated "register first" gate cards inside each tab; empty/locked per-tab cards should be removed in favor of that one door. Confidence: 0.7
+- Authenticated-only UI (internal sub-tabs, member navigation) should be fully hidden from guests — guests see just the public landing page — instead of being rendered in a locked/gated state. Confidence: 0.65
+- Back-office/admin functionality is expected as a separate admin page (e.g. `admin.html`) with its own admin login and full management modules, not as an extra tab inside the public member app. Confidence: 0.6
+- Explicitly instructs "don't change anything other than what I asked" — keep edits narrowly scoped to the requested change and leave unrelated code, UI, and behavior untouched. Confidence: 0.75
+- Fields in a new form/tab that duplicate data already captured elsewhere (e.g. business profile: business type, products/services) should be auto-filled from that existing data so the user never has to enter the same information twice; only fields not covered elsewhere remain manual. Confidence: 0.7
+- Features should keep the user inside the web app end-to-end rather than bouncing them out to an external site: e.g. AI answers must be produced and displayed in-app with a one-click copy into the existing archive. Confidence: 0.6
