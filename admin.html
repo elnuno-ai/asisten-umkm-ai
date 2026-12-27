@@ -116,6 +116,9 @@
         <button @click="setSection('premium')" :class="activeSection === 'premium' ? 'bg-amber-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
           <i class="fa-solid fa-crown w-4 text-center"></i><span>Premium &amp; Kode</span>
         </button>
+        <button @click="setSection('payments')" :class="activeSection === 'payments' ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
+          <i class="fa-solid fa-credit-card w-4 text-center"></i><span>Pembayaran</span>
+        </button>
         <button @click="setSection('affiliate')" :class="activeSection === 'affiliate' ? 'bg-indigo-600 text-white' : 'text-slate-300 hover:bg-slate-800'" class="w-full min-h-[44px] px-3 py-2 rounded-lg text-left text-xs font-semibold flex items-center gap-2.5 transition">
           <i class="fa-solid fa-share-nodes w-4 text-center"></i><span>Afiliasi</span>
         </button>
@@ -820,6 +823,93 @@
             </div>
           </div>
         </section>
+        <section x-show="activeSection === 'payments'" x-transition.opacity class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Pembayaran WijayaPay</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Pantau tagihan, status pembayaran, dan aktivasi Premium otomatis.</p>
+            </div>
+            <a :href="exportUrl('payments')" target="_blank" rel="noopener" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-2">
+              <i class="fa-solid fa-file-csv"></i><span>Ekspor CSV</span>
+            </a>
+          </div>
+
+          <div class="rounded-2xl p-4 border text-xs font-medium"
+               :class="paymentsState.stats.configured ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'">
+            <span x-show="paymentsState.stats.configured">Gateway WijayaPay terkonfigurasi (mode <span class="font-bold" x-text="paymentsState.stats.environment"></span>). Webhook otomatis mengaktifkan Premium saat status paid.</span>
+            <span x-show="!paymentsState.stats.configured">Kredensial WijayaPay belum diatur. Isi code_merchant dan api_key di api/config.php (atau env WIJAYAPAY_CODE_MERCHANT / WIJAYAPAY_API_KEY).</span>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">Total Transaksi</p><p class="text-xl font-extrabold text-slate-900 mt-1" x-text="paymentsState.stats.total"></p></div>
+            <div class="bg-white rounded-xl border border-emerald-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-emerald-700">Paid</p><p class="text-xl font-extrabold text-slate-900 mt-1" x-text="paymentsState.stats.paid"></p></div>
+            <div class="bg-white rounded-xl border border-amber-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-amber-700">Pending</p><p class="text-xl font-extrabold text-slate-900 mt-1" x-text="paymentsState.stats.pending"></p></div>
+            <div class="bg-white rounded-xl border border-rose-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-rose-700">Tidak Aktif</p><p class="text-xl font-extrabold text-slate-900 mt-1" x-text="paymentsState.stats.expired"></p></div>
+            <div class="bg-white rounded-xl border border-emerald-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-emerald-700">Pendapatan Paid</p><p class="text-base font-extrabold text-slate-900 mt-1" x-text="formatRupiah(paymentsState.stats.revenue)"></p></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-500">Biaya Gateway</p><p class="text-base font-extrabold text-slate-900 mt-1" x-text="formatRupiah(paymentsState.stats.fees)"></p></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 sm:grid-cols-5 gap-2.5">
+            <input type="text" x-model="paymentsState.filters.q" @keydown.enter="loadPayments(1)" placeholder="Cari ref, trx, user, email, metode..."
+                   class="sm:col-span-2 text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 focus:ring-2 focus:ring-indigo-500">
+            <select x-model="paymentsState.filters.status" class="text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+              <option value="">Semua Status</option><option value="pending">Pending</option><option value="paid">Paid</option><option value="expired">Expired</option><option value="failed">Failed</option><option value="refunded">Refunded</option>
+            </select>
+            <div class="sm:col-span-2 flex gap-2">
+              <button @click="loadPayments(1)" class="flex-1 min-h-[44px] px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Terapkan</button>
+              <button @click="resetPaymentFilters()" class="min-h-[44px] px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition" title="Reset"><i class="fa-solid fa-rotate-left"></i></button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs min-w-[900px]">
+                <thead class="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+                  <tr>
+                    <th class="px-4 py-3 font-bold">Waktu</th>
+                    <th class="px-4 py-3 font-bold">Pengguna</th>
+                    <th class="px-4 py-3 font-bold">Ref ID</th>
+                    <th class="px-4 py-3 font-bold">Metode</th>
+                    <th class="px-4 py-3 font-bold">Total Bayar</th>
+                    <th class="px-4 py-3 font-bold">Status</th>
+                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr x-show="paymentsState.loading"><td colspan="7" class="px-4 py-8 text-center text-slate-400"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Memuat transaksi pembayaran...</td></tr>
+                  <template x-for="item in paymentsState.items" :key="item.id">
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="px-4 py-3 text-[10px] text-slate-500 whitespace-nowrap" x-text="formatDateTime(item.createdAt)"></td>
+                      <td class="px-4 py-3"><p class="font-semibold text-slate-800" x-text="item.userName"></p><p class="text-[10px] text-slate-500" x-text="item.userEmail"></p></td>
+                      <td class="px-4 py-3"><p class="font-mono text-[10px] font-bold text-indigo-700" x-text="item.refId"></p><p class="font-mono text-[9px] text-slate-400" x-text="item.trxReference || '-'"></p></td>
+                      <td class="px-4 py-3"><p class="text-[11px] font-semibold text-slate-700" x-text="item.methodName || item.methodCode"></p><p class="text-[10px] text-slate-400" x-text="item.methodCode"></p></td>
+                      <td class="px-4 py-3"><p class="font-bold text-slate-900" x-text="formatRupiah(item.totalBayar)"></p><p class="text-[10px] text-slate-400" x-text="'Fee ' + formatRupiah(item.totalFee)"></p></td>
+                      <td class="px-4 py-3">
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                              :class="item.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : (item.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700')"
+                              x-text="item.status.toUpperCase()"></span>
+                      </td>
+                      <td class="px-4 py-3 text-right">
+                        <button @click="openPaymentDetail(item.id)" class="min-h-[40px] px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold transition inline-flex items-center gap-1.5">
+                          <i class="fa-solid fa-eye"></i><span>Detail</span>
+                        </button>
+                      </td>
+                    </tr>
+                  </template>
+                  <tr x-show="!paymentsState.loading && !paymentsState.items.length"><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada transaksi pembayaran.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="px-4 py-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span>Halaman <span class="font-bold" x-text="paymentsState.pagination.page"></span> dari <span class="font-bold" x-text="paymentsState.pagination.totalPages"></span> • Total <span class="font-bold" x-text="paymentsState.pagination.total"></span></span>
+              <div class="flex gap-2">
+                <button @click="loadPayments(paymentsState.pagination.page - 1)" :disabled="paymentsState.pagination.page <= 1 || paymentsState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Sebelumnya</button>
+                <button @click="loadPayments(paymentsState.pagination.page + 1)" :disabled="paymentsState.pagination.page >= paymentsState.pagination.totalPages || paymentsState.loading" class="min-h-[40px] px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 disabled:opacity-40 font-bold transition">Berikutnya</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
                 <section x-show="activeSection === 'affiliate'" x-transition.opacity class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -1232,6 +1322,62 @@
         </section>
 
       </main>
+
+      <div x-show="paymentDetailOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+        <div @click.self="closePaymentDetail()" class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-4 flex items-center justify-between gap-3 z-10">
+            <div class="min-w-0">
+              <h3 class="font-extrabold text-slate-900 text-base">Detail Pembayaran</h3>
+              <p class="text-[11px] text-slate-500 font-mono truncate" x-text="paymentDetail && paymentDetail.transaction ? paymentDetail.transaction.refId : 'Memuat...'"></p>
+            </div>
+            <button @click="closePaymentDetail()" class="w-10 h-10 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center shrink-0" aria-label="Tutup">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="p-5 space-y-4">
+            <div x-show="paymentDetailLoading" class="py-10 text-center text-sm text-slate-500"><i class="fa-solid fa-circle-notch fa-spin text-indigo-600 mr-2"></i>Memuat detail pembayaran...</div>
+            <template x-if="paymentDetail && paymentDetail.transaction && !paymentDetailLoading">
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold"
+                        :class="paymentDetail.transaction.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : (paymentDetail.transaction.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700')"
+                        x-text="paymentDetail.transaction.status.toUpperCase()"></span>
+                  <span class="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-[10px] font-bold" x-text="paymentDetail.transaction.provider"></span>
+                  <span class="text-[11px] text-slate-500" x-text="paymentDetail.transaction.userName + ' • ' + paymentDetail.transaction.userEmail"></span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Ref ID</p><p class="font-mono font-bold text-slate-900 mt-1 break-all" x-text="paymentDetail.transaction.refId"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Trx Reference</p><p class="font-mono font-semibold text-slate-800 mt-1 break-all" x-text="paymentDetail.transaction.trxReference || '-'"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Metode</p><p class="font-semibold text-slate-800 mt-1" x-text="(paymentDetail.transaction.methodName || '-') + (paymentDetail.transaction.methodCode ? ' (' + paymentDetail.transaction.methodCode + ')' : '')"></p></div>
+                  <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-emerald-700">Total Bayar</p><p class="font-extrabold text-emerald-900 mt-1" x-text="formatRupiah(paymentDetail.transaction.totalBayar)"></p><p class="text-[10px] text-emerald-700" x-text="'Nominal ' + formatRupiah(paymentDetail.transaction.amount) + ' • Fee ' + formatRupiah(paymentDetail.transaction.totalFee)"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Dibuat</p><p class="text-slate-800 mt-1" x-text="formatDateTime(paymentDetail.transaction.createdAt)"></p></div>
+                  <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Dibayar</p><p class="text-slate-800 mt-1" x-text="formatDateTime(paymentDetail.transaction.paidAt)"></p></div>
+                </div>
+
+                <div x-show="paymentDetail.transaction.qrImage || paymentDetail.transaction.qrString || paymentDetail.transaction.nomorVa || paymentDetail.transaction.nomorPembayaran || paymentDetail.transaction.tutorial" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Data Pembayaran Gateway</p>
+                  <img x-show="paymentDetail.transaction.qrImage" :src="paymentDetail.transaction.qrImage" alt="QR pembayaran" class="w-40 h-40 object-contain bg-white border border-slate-200 rounded-lg p-2">
+                  <p x-show="paymentDetail.transaction.nomorVa" class="font-mono font-bold text-slate-900" x-text="'Nomor VA: ' + paymentDetail.transaction.nomorVa"></p>
+                  <p x-show="paymentDetail.transaction.nomorPembayaran" class="font-mono font-bold text-slate-900" x-text="'Kode Pembayaran: ' + paymentDetail.transaction.nomorPembayaran"></p>
+                  <p x-show="paymentDetail.transaction.qrString" class="font-mono text-[10px] text-slate-600 break-all" x-text="paymentDetail.transaction.qrString"></p>
+                  <p x-show="paymentDetail.transaction.expiredLabel" class="text-[10px] text-amber-700" x-text="'Kedaluwarsa: ' + paymentDetail.transaction.expiredLabel"></p>
+                  <p x-show="paymentDetail.transaction.tutorial" class="text-[11px] text-slate-600 whitespace-pre-line" x-text="paymentDetail.transaction.tutorial"></p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <button @click="refreshPaymentStatus(paymentDetail.transaction.id)" :disabled="paymentRefreshing"
+                          class="flex-1 min-h-[44px] bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition inline-flex items-center justify-center gap-2 disabled:opacity-60">
+                    <i :class="paymentRefreshing ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i>
+                    <span x-text="paymentRefreshing ? 'Mengecek...' : 'Cek Status Gateway'"></span>
+                  </button>
+                  <button @click="closePaymentDetail()" class="min-h-[44px] px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-600 text-xs font-bold transition">Tutup</button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
 
       <div x-show="userDetailOpen" x-cloak x-transition.opacity class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
         <div @click.self="closeUserDetail()" class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl max-h-[92vh] overflow-y-auto">

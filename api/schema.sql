@@ -206,3 +206,38 @@ CREATE TABLE IF NOT EXISTS user_api_keys (
     PRIMARY KEY (user_id, provider),
     CONSTRAINT fk_user_api_keys_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS app_cache (
+    cache_key VARCHAR(64) NOT NULL,
+    payload MEDIUMTEXT NOT NULL,
+    expires_at DATETIME NOT NULL,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (cache_key)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS payment_transactions (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id INT UNSIGNED NOT NULL,
+    provider VARCHAR(32) NOT NULL DEFAULT 'wijayapay',
+    ref_id VARCHAR(100) NOT NULL,
+    method_code VARCHAR(64) NOT NULL DEFAULT '',
+    method_name VARCHAR(120) NOT NULL DEFAULT '',
+    amount INT UNSIGNED NOT NULL DEFAULT 0,
+    total_bayar INT UNSIGNED NOT NULL DEFAULT 0,
+    total_fee INT UNSIGNED NOT NULL DEFAULT 0,
+    status ENUM('pending', 'paid', 'expired', 'failed', 'refunded') NOT NULL DEFAULT 'pending',
+    trx_reference VARCHAR(120) NOT NULL DEFAULT '',
+    payment_payload JSON NULL,
+    expires_at DATETIME NULL DEFAULT NULL,
+    paid_at DATETIME NULL DEFAULT NULL,
+    last_checked_at DATETIME NULL DEFAULT NULL,
+    raw_response JSON NULL,
+    raw_webhook JSON NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_payment_transactions_ref (ref_id),
+    KEY idx_payment_transactions_user (user_id, created_at),
+    KEY idx_payment_transactions_status (status, created_at),
+    CONSTRAINT fk_payment_transactions_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

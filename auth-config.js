@@ -9,7 +9,6 @@
     diagnosis: 'umkm_diagnosis',
     progress: 'umkm_roadmap_progress'
   };
-  var PAYMENT_URL = 'https://lynk.id/dgtaliz';
   var API_BASE = 'api/';
 
   function safeGet(key) {
@@ -273,9 +272,16 @@
     return apiRequest('lead.php', { method: 'POST', body: { email: email, source: source || 'blog_lead_magnet' } });
   }
 
-  function getPaymentUrl() {
-    var ref = getAffiliateRef();
-    return ref ? PAYMENT_URL + '?ref=' + encodeURIComponent(ref) : PAYMENT_URL;
+  function fetchPaymentMethods() {
+    return apiRequest('payment_methods.php');
+  }
+
+  function createPayment(method) {
+    return apiRequest('payment_create.php', { method: 'POST', body: { method: method } });
+  }
+
+  function checkPaymentStatus(refId) {
+    return apiRequest('payment_status.php?ref_id=' + encodeURIComponent(refId) + '&refresh=1');
   }
 
   function cacheProfile(profile) {
@@ -298,7 +304,6 @@
 
   global.AuthConfig = {
     STORAGE_KEYS: STORAGE_KEYS,
-    PAYMENT_URL: PAYMENT_URL,
     captureAffiliateRef: captureAffiliateRef,
     getAffiliateRef: getAffiliateRef,
     trackRefIfNeeded: trackRefIfNeeded,
@@ -321,9 +326,11 @@
     fetchAiKeyStatus: fetchAiKeyStatus,
     saveAiKey: saveAiKey,
     deleteAiKey: deleteAiKey,
+    fetchPaymentMethods: fetchPaymentMethods,
+    createPayment: createPayment,
+    checkPaymentStatus: checkPaymentStatus,
     fetchBlogContent: fetchBlogContent,
     submitBlogLead: submitBlogLead,
-    getPaymentUrl: getPaymentUrl,
     cacheProfile: cacheProfile,
     cacheDiagnosis: cacheDiagnosis,
     cacheProgress: cacheProgress,

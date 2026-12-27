@@ -30,6 +30,15 @@ return [
         'from_name' => 'Asisten UMKM AI',
         'log_file' => __DIR__ . '/mail.log',
     ],
+    'payment' => [
+        'provider' => 'wijayapay',
+        'environment' => getenv('WIJAYAPAY_ENV') ?: 'sandbox',
+        'base_url' => getenv('WIJAYAPAY_BASE_URL') ?: 'https://gateway.wijayapay.com/api',
+        'code_merchant' => getenv('WIJAYAPAY_CODE_MERCHANT') ?: '',
+        'api_key' => getenv('WIJAYAPAY_API_KEY') ?: '',
+        'callback_url' => getenv('WIJAYAPAY_CALLBACK_URL') ?: '',
+        'premium_price' => 59000,
+    ],
     'ai' => [
         'max_per_hour' => 30,
         'providers' => [

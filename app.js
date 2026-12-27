@@ -314,6 +314,21 @@
         affiliateRef: '',
         copiedAffiliate: false,
         affiliateStats: { clicks: 0, signups: 0, premiumReferrals: 0, commission: 0 },
+        paymentConfigured: false,
+        paymentEnvironment: 'sandbox',
+        paymentMethods: [],
+        paymentMethodsLoading: false,
+        paymentMethodsError: '',
+        selectedPaymentMethod: '',
+        premiumPrice: 59000,
+        activePayment: null,
+        paymentLoading: false,
+        paymentError: '',
+        paymentNotice: '',
+        paymentWarning: '',
+        paymentSuccess: false,
+        paymentStatusLoading: false,
+        paymentPollTimer: null,
 
         initApp() {
           if (window.AuthConfig) {
@@ -725,6 +740,18 @@
           this.aiKeySaving = false;
           this.aiKeyError = '';
           this.aiKeyNotice = '';
+          this.stopPaymentPolling();
+          this.paymentMethods = [];
+          this.paymentMethodsError = '';
+          this.paymentMethodsLoading = false;
+          this.selectedPaymentMethod = '';
+          this.activePayment = null;
+          this.paymentLoading = false;
+          this.paymentError = '';
+          this.paymentNotice = '';
+          this.paymentWarning = '';
+          this.paymentSuccess = false;
+          this.paymentStatusLoading = false;
           this.promptSubTab = 'generator';
           this.clearAllPromptFields();
         },
@@ -1312,6 +1339,9 @@
           this.licenseError = '';
           this.licenseNotice = '';
           this.showUnlockModal = true;
+          if (this.authModalTab === 'payment') {
+            this.ensurePaymentReady();
+          }
         },
 
         openRoadmapRegister() {
@@ -1544,13 +1574,178 @@
           }
         },
 
-        paymentUrl() {
-          return window.AuthConfig ? window.AuthConfig.getPaymentUrl() : 'https://lynk.id/dgtaliz';
+        openPaymentTab() {
+          this.authModalTab = 'payment';
+          this.authError = '';
+          this.authNotice = '';
+          this.paymentError = '';
+          this.paymentWarning = '';
+          this.ensurePaymentReady();
         },
 
-        openPaymentPage() {
-          window.open(this.paymentUrl(), '_blank');
-          this.trackEvent('premium_payment_clicked', { affiliate_ref: this.affiliateRef });
+        ensurePaymentReady() {
+          if (!this.memberUser || !this.isEmailVerified() || this.isPremium) return;
+          if (this.activePayment && this.activePayment.status === 'pending') {
+            this.startPaymentPolling();
+            return;
+          }
+          if (!this.activePayment && !this.paymentMethods.length && !this.paymentMethodsLoading) {
+            this.loadPaymentMethods();
+          }
+        },
+
+        async loadPaymentMethods() {
+          if (this.paymentMethodsLoading || !window.AuthConfig) return;
+          if (!this.memberUser || !this.isEmailVerified() || this.isPremium) return;
+          this.paymentMethodsLoading = true;
+          this.paymentMethodsError = '';
+          try {
+            const data = await window.AuthConfig.fetchPaymentMethods();
+            this.paymentConfigured = !!data.configured;
+            this.paymentEnvironment = data.environment || 'sandbox';
+            this.premiumPrice = Number(data.premiumPrice) || 59000;
+            this.paymentMethods = Array.isArray(data.methods) ? data.methods : [];
+            this.paymentMethodsError = data.error || '';
+            if (!this.selectedPaymentMethod || !this.paymentMethods.some(item => item.code === this.selectedPaymentMethod)) {
+              const preferred = this.paymentMethods.find(item => String(item.code).toUpperCase() === 'QRIS') || this.paymentMethods[0];
+              this.selectedPaymentMethod = preferred ? preferred.code : '';
+            }
+          } catch (err) {
+            this.paymentMethodsError = err.message || 'Gagal memuat metode pembayaran.';
+          } finally {
+            this.paymentMethodsLoading = false;
+          }
+        },
+
+        selectedPaymentMethodInfo() {
+          const method = this.paymentMethods.find(item => item.code === this.selectedPaymentMethod) || null;
+          if (!method) return '';
+          const name = method.name || method.code;
+          const parts = [];
+          if (Number(method.feeAmount) > 0) parts.push(this.formatRupiah(Number(method.feeAmount)));
+          if (method.feePercent && Number(method.feePercent) > 0) parts.push(method.feePercent + '%');
+          if (!parts.length) return name;
+          const feeText = parts.join(' + ');
+          return method.typeFee === 'customer'
+            ? name + ' • biaya layanan ditambahkan ke total bayar (' + feeText + ')'
+            : name + ' • biaya layanan ditanggung merchant (' + feeText + ')';
+        },
+
+        resetPaymentCheckout() {
+          this.stopPaymentPolling();
+          this.activePayment = null;
+          this.paymentError = '';
+          this.paymentNotice = '';
+          this.paymentWarning = '';
+          this.paymentSuccess = false;
+          this.paymentStatusLoading = false;
+        },
+
+        async createPayment() {
+          if (this.paymentLoading || !window.AuthConfig) return;
+          this.paymentError = '';
+          this.paymentNotice = '';
+          this.paymentWarning = '';
+          if (!this.memberUser) {
+            this.authModalTab = 'member';
+            this.authMode = 'login';
+            this.authNotice = 'Masuk dulu untuk membuat pembayaran.';
+            return;
+          }
+          if (!this.isEmailVerified()) {
+            this.authError = 'Verifikasi email dulu sebelum melakukan pembayaran.';
+            return;
+          }
+          if (this.isPremium) {
+            this.paymentNotice = 'Akun kamu sudah Premium.';
+            return;
+          }
+          if (!this.selectedPaymentMethod) {
+            this.paymentError = 'Pilih metode pembayaran terlebih dahulu.';
+            return;
+          }
+          if (!this.paymentConfigured) {
+            this.paymentError = this.paymentMethodsError || 'Pembayaran online belum dikonfigurasi.';
+            return;
+          }
+          this.paymentLoading = true;
+          try {
+            const data = await window.AuthConfig.createPayment(this.selectedPaymentMethod);
+            this.activePayment = data.transaction;
+            this.paymentSuccess = false;
+            if (this.activePayment && this.activePayment.status === 'pending') {
+              this.startPaymentPolling();
+            }
+            this.trackEvent('premium_payment_created', {
+              method: this.selectedPaymentMethod,
+              ref: this.activePayment ? this.activePayment.refId : ''
+            });
+          } catch (err) {
+            this.paymentError = err.message || 'Gagal membuat pembayaran.';
+          } finally {
+            this.paymentLoading = false;
+          }
+        },
+
+        async checkPaymentStatus(manual) {
+          if (!this.activePayment || !this.activePayment.refId || this.paymentStatusLoading || !window.AuthConfig) return;
+          this.paymentStatusLoading = true;
+          if (manual) {
+            this.paymentWarning = '';
+            this.paymentError = '';
+          }
+          try {
+            const data = await window.AuthConfig.checkPaymentStatus(this.activePayment.refId);
+            if (data.transaction) {
+              this.activePayment = data.transaction;
+              if (data.warning && manual) this.paymentWarning = data.warning;
+              if (this.activePayment.status === 'paid') {
+                await this.handlePaymentPaid();
+              } else if (['expired', 'failed', 'refunded'].includes(this.activePayment.status)) {
+                this.stopPaymentPolling();
+              }
+            }
+          } catch (err) {
+            if (manual) this.paymentError = err.message || 'Gagal mengecek status pembayaran.';
+          } finally {
+            this.paymentStatusLoading = false;
+          }
+        },
+
+        async handlePaymentPaid() {
+          this.stopPaymentPolling();
+          this.paymentSuccess = true;
+          this.paymentNotice = 'Pembayaran berhasil diverifikasi. Premium aktif otomatis.';
+          if (window.AuthConfig) {
+            try {
+              const me = await window.AuthConfig.fetchMe();
+              if (me.authenticated && me.user) {
+                this.memberUser = me.user;
+                this.isPremium = me.user.plan === 'premium';
+                this.syncLoginFlags();
+              }
+            } catch (err) {}
+          }
+          this.trackEvent('premium_unlocked', { source: 'wijayapay' });
+        },
+
+        startPaymentPolling() {
+          this.stopPaymentPolling();
+          if (!this.activePayment || this.activePayment.status !== 'pending') return;
+          this.paymentPollTimer = setInterval(() => {
+            if (!this.showUnlockModal || this.authModalTab !== 'payment' || !this.activePayment || this.activePayment.status !== 'pending') {
+              this.stopPaymentPolling();
+              return;
+            }
+            this.checkPaymentStatus(false);
+          }, 8000);
+        },
+
+        stopPaymentPolling() {
+          if (this.paymentPollTimer) {
+            clearInterval(this.paymentPollTimer);
+            this.paymentPollTimer = null;
+          }
         },
 
         openPremiumCTA() {

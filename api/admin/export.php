@@ -2,13 +2,14 @@
 declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
+require_once dirname(__DIR__) . '/payments_lib.php';
 
 require_method('GET');
 require_admin();
 
 $pdo = db();
 $type = strtolower(trim((string) ($_GET['type'] ?? 'users')));
-$allowed = ['users', 'leads', 'affiliate', 'ai'];
+$allowed = ['users', 'leads', 'affiliate', 'ai', 'payments'];
 if (!in_array($type, $allowed, true)) {
     json_error('Jenis ekspor tidak dikenal.', 422);
 }
@@ -65,6 +66,21 @@ if ($type === 'users') {
         fputcsv($out, [
             $row['id'], $row['name'], $row['email'], $row['referral_code'], $row['plan'], $row['status'],
             $row['clicks'], $row['signups'], $premium, $earned, $paid, max(0, $earned - $paid),
+        ]);
+    }
+} elseif ($type === 'payments') {
+    fputcsv($out, ['ID', 'Pengguna', 'Email', 'Ref ID', 'Metode', 'Nominal', 'Total Bayar', 'Fee', 'Status', 'Trx Reference', 'Dibuat', 'Dibayar']);
+    $stmt = $pdo->query(
+        'SELECT t.*, u.name AS user_name, u.email AS user_email
+         FROM payment_transactions t JOIN users u ON u.id = t.user_id
+         ORDER BY t.created_at DESC, t.id DESC'
+    );
+    while ($row = $stmt->fetch()) {
+        $tx = payment_map_transaction($row, false);
+        fputcsv($out, [
+            $tx['id'], $tx['userName'], $tx['userEmail'], $tx['refId'], $tx['methodName'],
+            $tx['amount'], $tx['totalBayar'], $tx['totalFee'], $tx['status'], $tx['trxReference'],
+            $tx['createdAt'], $tx['paidAt'] ?? '',
         ]);
     }
 } else {

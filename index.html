@@ -2092,7 +2092,7 @@
             <i class="fa-solid fa-key"></i>
             <span>Kode Aktivasi</span>
           </button>
-          <button @click="authModalTab = 'payment'; authError = ''; authNotice = ''"
+          <button @click="openPaymentTab()"
                   :class="authModalTab === 'payment' ? 'bg-white text-amber-700 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-700'"
                   class="px-2 py-2 min-h-[44px] rounded-lg text-[11px] transition flex flex-col items-center justify-center space-y-0.5">
             <i class="fa-solid fa-crown"></i>
@@ -2332,7 +2332,7 @@
             <p x-show="licenseError" x-text="licenseError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-[11px] text-rose-700"></p>
           </div>
 
-          <p class="text-[10px] text-slate-400 text-center">Belum punya kode? Buka tab <button @click="authModalTab = 'payment'" class="text-amber-600 font-bold underline">Bayar / Upgrade</button>.</p>
+          <p class="text-[10px] text-slate-400 text-center">Belum punya kode? Buka tab <button @click="openPaymentTab()" class="text-amber-600 font-bold underline">Bayar / Upgrade</button>.</p>
         </div>
 
         <!-- TAB C: PEMBAYARAN / UPGRADE -->
@@ -2341,17 +2341,122 @@
             <p class="text-[11px] text-amber-700 mb-1">Harga Premium</p>
             <div class="flex items-center justify-center space-x-2">
               <span class="text-xs text-slate-400 line-through">Rp 99.000,00</span>
-              <span class="text-lg font-bold text-amber-900">Rp 59.000,00</span>
+              <span class="text-lg font-bold text-amber-900" x-text="formatRupiah(premiumPrice)"></span>
             </div>
           </div>
 
-          <button @click="openPaymentPage()"
-                  class="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center space-x-1.5">
-            <i class="fa-solid fa-credit-card"></i>
-            <span>Bayar Premium Sekarang</span>
-          </button>
+          <p x-show="paymentNotice" x-text="paymentNotice" class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-[11px] text-emerald-800"></p>
+          <p x-show="paymentError" x-text="paymentError" class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-[11px] text-rose-700"></p>
 
-          <p class="text-[10px] text-slate-400 text-center">Setelah pembayaran, daftar/masuk akun lalu masukkan kode aktivasi di tab Kode Aktivasi.</p>
+          <div x-show="!memberUser" class="bg-indigo-50 border border-indigo-200 rounded-lg p-3 text-center space-y-2">
+            <p class="text-[11px] text-indigo-700">Pembayaran online terhubung ke akun member. Masuk atau daftar dulu.</p>
+            <button @click="authModalTab = 'member'; setAuthMode('register')"
+                    class="w-full min-h-[40px] py-2 bg-indigo-600 text-white text-xs font-bold rounded-lg hover:bg-indigo-700 transition">
+              Daftar / Masuk
+            </button>
+          </div>
+
+          <div x-show="memberUser && !memberUser.emailVerified" class="bg-amber-50 border border-amber-200 rounded-lg p-3 text-center space-y-2">
+            <p class="text-[11px] text-amber-800">Verifikasi email dulu sebelum membuat pembayaran Premium.</p>
+            <button @click="authModalTab = 'member'"
+                    class="w-full min-h-[40px] py-2 bg-amber-500 text-white text-xs font-bold rounded-lg hover:bg-amber-600 transition">
+              Buka Status Verifikasi
+            </button>
+          </div>
+
+          <div x-show="memberUser && memberUser.emailVerified && isPremium" class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center space-y-1">
+            <p class="text-sm font-bold text-emerald-900"><i class="fa-solid fa-circle-check mr-1"></i>Premium Aktif</p>
+            <p class="text-[11px] text-emerald-700">Akun kamu sudah Premium. Semua fitur dan Tanya AI sudah terbuka.</p>
+          </div>
+
+          <div x-show="memberUser && memberUser.emailVerified && !isPremium" class="space-y-3">
+            <div x-show="paymentMethodsLoading" class="text-center text-[11px] text-slate-500 py-2">
+              <i class="fa-solid fa-spinner fa-spin mr-1"></i>Memuat metode pembayaran...
+            </div>
+
+            <div x-show="!paymentMethodsLoading && (!paymentConfigured || paymentMethods.length === 0) && paymentMethodsError"
+                 class="bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-[11px] text-rose-700" x-text="paymentMethodsError"></div>
+
+            <div x-show="!paymentMethodsLoading && paymentMethods.length > 0 && !activePayment" class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Metode Pembayaran</label>
+                <select x-model="selectedPaymentMethod"
+                        class="w-full text-xs p-2.5 min-h-[44px] rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-indigo-500">
+                  <template x-for="method in paymentMethods" :key="method.code">
+                    <option :value="method.code" x-text="method.name + ' (' + method.code + ')'"></option>
+                  </template>
+                </select>
+                <p x-show="selectedPaymentMethodInfo()" class="text-[10px] text-slate-500 mt-1" x-text="selectedPaymentMethodInfo()"></p>
+              </div>
+              <button @click="createPayment()" :disabled="paymentLoading || !selectedPaymentMethod || !paymentConfigured"
+                      class="w-full min-h-[44px] bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center space-x-1.5 disabled:opacity-60">
+                <i :class="paymentLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-credit-card'"></i>
+                <span x-text="paymentLoading ? 'Membuat Tagihan...' : ('Buat Tagihan ' + formatRupiah(premiumPrice))"></span>
+              </button>
+              <p class="text-[10px] text-slate-400 text-center">Pembayaran otomatis diverifikasi lewat WijayaPay. Premium langsung aktif setelah status <strong>paid</strong>.</p>
+            </div>
+
+            <template x-if="activePayment">
+              <div x-show="!paymentSuccess && activePayment.status !== 'paid'" class="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <p class="text-[11px] font-bold text-slate-900" x-text="activePayment.paymentName || activePayment.methodName || activePayment.methodCode"></p>
+                    <p class="text-[10px] text-slate-500 font-mono break-all" x-text="activePayment.refId"></p>
+                  </div>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0"
+                        :class="activePayment.status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'"
+                        x-text="activePayment.status.toUpperCase()"></span>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
+                  <p class="text-[10px] font-bold uppercase tracking-wide text-emerald-700">Total Bayar</p>
+                  <p class="text-lg font-extrabold text-emerald-900" x-text="formatRupiah(activePayment.totalBayar)"></p>
+                  <p x-show="activePayment.totalFee > 0" class="text-[10px] text-emerald-700" x-text="'Termasuk biaya layanan ' + formatRupiah(activePayment.totalFee)"></p>
+                </div>
+
+                <template x-if="activePayment.status === 'pending'">
+                  <div class="space-y-3">
+                    <div x-show="activePayment.qrImage || activePayment.qrString" class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center space-y-2">
+                      <img x-show="activePayment.qrImage" :src="activePayment.qrImage" alt="QR pembayaran" class="mx-auto w-48 h-48 object-contain rounded-lg bg-white p-2 border border-slate-200">
+                      <p class="text-[10px] text-slate-500">Scan QR dengan aplikasi pembayaran.</p>
+                      <p x-show="activePayment.qrString" class="text-[9px] font-mono text-slate-500 break-all bg-white border border-slate-200 rounded p-2" x-text="activePayment.qrString"></p>
+                    </div>
+
+                    <div x-show="activePayment.nomorVa" class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center space-y-1">
+                      <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Nomor Virtual Account</p>
+                      <p class="text-base font-extrabold font-mono text-slate-900 select-all" x-text="activePayment.nomorVa"></p>
+                    </div>
+
+                    <div x-show="activePayment.nomorPembayaran" class="bg-slate-50 border border-slate-200 rounded-lg p-3 text-center space-y-1">
+                      <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Kode Pembayaran</p>
+                      <p class="text-base font-extrabold font-mono text-slate-900 select-all" x-text="activePayment.nomorPembayaran"></p>
+                    </div>
+
+                    <p x-show="activePayment.expiredLabel || activePayment.expiresAt" class="text-[10px] text-amber-700 text-center">
+                      Bayar sebelum: <span class="font-bold" x-text="activePayment.expiredLabel || activePayment.expiresAt"></span>
+                    </p>
+                    <p x-show="activePayment.tutorial" class="text-[10px] text-slate-600 whitespace-pre-line bg-slate-50 border border-slate-200 rounded-lg p-2.5" x-text="activePayment.tutorial"></p>
+                    <p x-show="paymentWarning" x-text="paymentWarning" class="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5"></p>
+
+                    <button @click="checkPaymentStatus(true)" :disabled="paymentStatusLoading"
+                            class="w-full min-h-[44px] bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2.5 rounded-lg transition flex items-center justify-center space-x-1.5 disabled:opacity-60">
+                      <i :class="paymentStatusLoading ? 'fa-solid fa-spinner fa-spin' : 'fa-solid fa-rotate'"></i>
+                      <span x-text="paymentStatusLoading ? 'Mengecek status...' : 'Cek Status Pembayaran'"></span>
+                    </button>
+                    <p class="text-[10px] text-slate-400 text-center">Status juga diperbarui otomatis selama halaman ini terbuka.</p>
+                  </div>
+                </template>
+
+                <div x-show="['expired', 'failed', 'refunded'].includes(activePayment.status)" class="space-y-2">
+                  <p class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5 text-center">Tagihan ini sudah tidak aktif. Buat tagihan baru untuk mencoba lagi.</p>
+                  <button @click="resetPaymentCheckout()"
+                          class="w-full min-h-[44px] border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold py-2.5 rounded-lg transition">
+                    Buat Tagihan Baru
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
 
           <div class="bg-amber-50 rounded-lg p-3 text-left">
             <p class="text-[11px] font-bold text-amber-900 mb-1.5">Yang akan kamu dapatkan:</p>

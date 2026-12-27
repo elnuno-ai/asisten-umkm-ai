@@ -134,6 +134,18 @@
         loading: false
       },
 
+      paymentsState: {
+        items: [],
+        pagination: emptyPagination(20),
+        filters: { q: '', status: '' },
+        stats: { total: 0, pending: 0, paid: 0, expired: 0, revenue: 0, fees: 0, configured: false, environment: 'sandbox' },
+        loading: false
+      },
+      paymentDetail: null,
+      paymentDetailOpen: false,
+      paymentDetailLoading: false,
+      paymentRefreshing: false,
+
       async initAdmin() {
         this.initializing = true;
         try {
@@ -222,6 +234,7 @@
           leads: 'Lead Magnet',
           ads: 'Ruang Iklan',
           premium: 'Premium & Kode Aktivasi',
+          payments: 'Pembayaran',
           affiliate: 'Afiliasi',
           ai: 'AI Monitor',
           settings: 'Pengaturan',
@@ -237,6 +250,7 @@
         if (this.activeSection === 'leads') return this.leadsState.loading;
         if (this.activeSection === 'ads') return this.adsLoading;
         if (this.activeSection === 'premium') return this.premiumLoading;
+        if (this.activeSection === 'payments') return this.paymentsState.loading;
         if (this.activeSection === 'affiliate') return this.affiliateLoading;
         if (this.activeSection === 'ai') return this.aiLoading;
         if (this.activeSection === 'settings') return this.settingsLoading;
@@ -257,6 +271,7 @@
           case 'leads': return this.loadLeads();
           case 'ads': return this.loadAds();
           case 'premium': return this.loadPremium();
+          case 'payments': return this.loadPayments();
           case 'affiliate': return this.loadAffiliate();
           case 'ai': return this.loadAi();
           case 'settings': return this.loadSettings();
@@ -905,6 +920,67 @@
       resetAuditFilters() {
         this.auditState.filters = { q: '', action: '' };
         this.loadAudit(1);
+      },
+
+      async loadPayments(page) {
+        this.paymentsState.loading = true;
+        try {
+          const data = await window.AdminConfig.payments({
+            page: page || this.paymentsState.pagination.page,
+            perPage: this.paymentsState.pagination.perPage,
+            q: this.paymentsState.filters.q,
+            status: this.paymentsState.filters.status
+          });
+          this.paymentsState.items = data.items || [];
+          this.paymentsState.pagination = data.pagination || emptyPagination(20);
+          this.paymentsState.stats = data.stats || this.paymentsState.stats;
+        } catch (err) {
+          this.handleError(err, 'Gagal memuat transaksi pembayaran.');
+        } finally {
+          this.paymentsState.loading = false;
+        }
+      },
+
+      resetPaymentFilters() {
+        this.paymentsState.filters = { q: '', status: '' };
+        this.loadPayments(1);
+      },
+
+      async openPaymentDetail(id) {
+        this.paymentDetailOpen = true;
+        this.paymentDetail = null;
+        this.paymentDetailLoading = true;
+        try {
+          const data = await window.AdminConfig.paymentDetail(id);
+          this.paymentDetail = data;
+        } catch (err) {
+          this.paymentDetailOpen = false;
+          this.handleError(err, 'Gagal memuat detail pembayaran.');
+        } finally {
+          this.paymentDetailLoading = false;
+        }
+      },
+
+      closePaymentDetail() {
+        this.paymentDetailOpen = false;
+        this.paymentDetail = null;
+      },
+
+      async refreshPaymentStatus(id) {
+        if (this.paymentRefreshing) return;
+        this.paymentRefreshing = true;
+        try {
+          const res = await window.AdminConfig.paymentRefresh(id);
+          if (res.transaction) {
+            this.paymentDetail = { ok: true, transaction: res.transaction };
+          }
+          this.showToast(res.message || 'Status pembayaran diperbarui.');
+          await this.loadPayments(this.paymentsState.pagination.page);
+        } catch (err) {
+          this.handleError(err, 'Gagal mengecek status pembayaran.');
+        } finally {
+          this.paymentRefreshing = false;
+        }
       }
     };
   };

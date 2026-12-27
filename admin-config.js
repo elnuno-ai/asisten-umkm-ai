@@ -190,6 +190,18 @@
     return apiRequest('audit.php' + buildQuery(params));
   }
 
+  function payments(params) {
+    return apiRequest('payments.php' + buildQuery(params));
+  }
+
+  function paymentDetail(id) {
+    return apiRequest('payments.php' + buildQuery({ id: id }));
+  }
+
+  function paymentRefresh(id) {
+    return apiRequest('payments.php', { method: 'POST', body: { action: 'refresh_status', id: id } });
+  }
+
   function exportUrl(type) {
     return API_BASE + 'export.php?type=' + encodeURIComponent(type);
   }
@@ -227,6 +239,9 @@
     settings: settings,
     settingsAction: settingsAction,
     audit: audit,
+    payments: payments,
+    paymentDetail: paymentDetail,
+    paymentRefresh: paymentRefresh,
     exportUrl: exportUrl
   };
 })(window);
