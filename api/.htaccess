@@ -1,4 +1,4 @@
-<FilesMatch "^(config\.php|bootstrap\.php|schema\.sql|mailer\.php|mail\.log)$">
+<FilesMatch "^(config\.php|config\.local\.php|bootstrap\.php|schema\.sql|mailer\.php|payments_lib\.php|mail\.log)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

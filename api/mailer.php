@@ -131,7 +131,7 @@ function send_mail(string $to, string $subject, string $htmlBody, string $textBo
 }
 
 function send_verification_email(array $user, string $rawToken): array {
-    $link = app_base_url() . '/api/verify_email.php?token=' . rawurlencode($rawToken);
+    $link = api_base_url() . '/verify_email.php?token=' . rawurlencode($rawToken);
     $name = (string) ($user['name'] ?? 'Sahabat UMKM');
     $ttlHours = max(1, (int) round(((int) (app_config()['email_verification_ttl'] ?? 86400)) / 3600));
     $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');

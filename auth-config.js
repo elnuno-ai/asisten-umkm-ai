@@ -9,7 +9,8 @@
     diagnosis: 'umkm_diagnosis',
     progress: 'umkm_roadmap_progress'
   };
-  var API_BASE = 'api/';
+  var configuredApiBase = (global.BISNISASISTEN_CONFIG && global.BISNISASISTEN_CONFIG.apiBaseUrl) || 'api/';
+  var API_BASE = configuredApiBase.slice(-1) === '/' ? configuredApiBase : (configuredApiBase + '/');
 
   function safeGet(key) {
     try {
@@ -49,7 +50,7 @@
     var fetchOptions = {
       method: options.method || 'GET',
       headers: { Accept: 'application/json' },
-      credentials: 'same-origin'
+      credentials: 'include'
     };
     if (options.body !== undefined) {
       fetchOptions.headers['Content-Type'] = 'application/json';
@@ -64,7 +65,7 @@
     }
 
     return request.catch(function () {
-      var err = new Error('Tidak dapat terhubung ke server. Pastikan PHP & MySQL XAMPP aktif.');
+      var err = new Error('Tidak dapat terhubung ke server API. Pastikan PHP & MySQL aktif (XAMPP lokal atau subdomain API produksi).');
       err.status = 0;
       throw err;
     }).then(function (response) {
@@ -92,14 +93,14 @@
           if (validJson && data && data.error) {
             message = String(data.error);
           } else if (response.status === 405 && (!validJson || !data.error)) {
-            message = 'Permintaan gagal (405). Pastikan aplikasi dibuka lewat server PHP XAMPP (http://localhost/bisnisasisten/), bukan hosting statis/Live Server.';
+            message = 'Permintaan gagal (405). Pastikan server API PHP aktif (XAMPP di http://localhost/bisnisasisten/ atau subdomain API produksi), bukan hosting statis/Live Server.';
           } else if (!validJson) {
             if (trimmed.toLowerCase().indexOf('<?php') !== -1) {
-              message = 'Respons bukan API (HTTP ' + response.status + '): server mengirim kode PHP, bukan JSON. Buka aplikasi lewat Apache/XAMPP di http://localhost/bisnisasisten/, jangan lewat Live Server/static/file://, lalu hard refresh.';
+              message = 'Respons bukan API (HTTP ' + response.status + '): server mengirim kode PHP, bukan JSON. Pastikan API PHP/MySQL aktif di subdomain API atau XAMPP lokal, jangan lewat Live Server/static/file://, lalu hard refresh.';
             } else if (trimmed.charAt(0) === '<') {
-              message = 'Respons bukan API (HTTP ' + response.status + '): server mengirim halaman HTML, bukan JSON. Buka aplikasi lewat Apache/XAMPP di http://localhost/bisnisasisten/ (bukan hosting statis/Live Server), lalu hard refresh.';
+              message = 'Respons bukan API (HTTP ' + response.status + '): server mengirim halaman HTML, bukan JSON. Pastikan API mengarah ke server PHP/MySQL (subdomain API atau XAMPP lokal), bukan hosting statis/Live Server, lalu hard refresh.';
             } else {
-              message = 'Respons server tidak valid (HTTP ' + response.status + '). Server tidak mengembalikan JSON API. Pastikan aplikasi dibuka lewat Apache/XAMPP di http://localhost/bisnisasisten/.';
+              message = 'Respons server tidak valid (HTTP ' + response.status + '). Server tidak mengembalikan JSON API. Pastikan API PHP/MySQL aktif di subdomain API atau XAMPP lokal.';
             }
           } else {
             message = 'Permintaan gagal (' + response.status + ').';

@@ -119,6 +119,45 @@ function app_base_url(): string {
     return $scheme . '://' . $host . rtrim($baseDir, '/');
 }
 
+function api_base_url(): string {
+    $configured = trim((string) (app_config()['api_url'] ?? ''));
+    if ($configured !== '') {
+        return rtrim($configured, '/');
+    }
+    return app_base_url() . '/api';
+}
+
+function apply_cors_policy(): void {
+    if (PHP_SAPI === 'cli') {
+        return;
+    }
+    $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+    if ($origin !== '') {
+        header('Vary: Origin');
+        $allowed = app_config()['security']['cors_allowed_origins'] ?? [];
+        if (!is_array($allowed)) {
+            $allowed = [];
+        }
+        $normalizedOrigin = rtrim($origin, '/');
+        foreach ($allowed as $item) {
+            if (rtrim(trim((string) $item), '/') === $normalizedOrigin) {
+                header('Access-Control-Allow-Origin: ' . $normalizedOrigin);
+                header('Access-Control-Allow-Credentials: true');
+                header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token, Accept');
+                header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+                header('Access-Control-Max-Age: 600');
+                break;
+            }
+        }
+    }
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
+}
+
+apply_cors_policy();
+
 function map_user(array $row): array {
     $verifiedAt = $row['email_verified_at'] ?? null;
     return [

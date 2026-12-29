@@ -1,0 +1,5 @@
+api/
+.commandcode/
+github.com/
+node_modules/
+.git/
