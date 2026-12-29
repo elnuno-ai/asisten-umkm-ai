@@ -7,7 +7,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     $admin = require_admin();
     $pdo = db();
     $admins = $pdo->query("SELECT id, name, email, status, last_login_at, created_at FROM users WHERE role = 'admin' ORDER BY id ASC")->fetchAll();
-    $adminsMapped = array_map(function (array $row): array {
+    $adminsMapped = array_map(function (array $row) use ($admin): array {
         return [
             'id' => (int) $row['id'],
             'name' => (string) $row['name'],

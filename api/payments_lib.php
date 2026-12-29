@@ -23,6 +23,9 @@ function payment_wijayapay_signature(string $codeMerchant, string $apiKey, strin
 }
 
 function payment_wijayapay_request(string $endpoint, array $body, ?string $signature = null): array {
+    if (!function_exists('curl_init')) {
+        throw new RuntimeException('Ekstensi PHP cURL belum aktif di server. Aktifkan extension=curl di php.ini lalu restart Apache.');
+    }
     $cfg = payment_config();
     $baseUrl = rtrim(trim((string) ($cfg['base_url'] ?? 'https://gateway.wijayapay.com/api')), '/');
     $url = $baseUrl . '/' . ltrim($endpoint, '/');
@@ -60,11 +63,13 @@ function payment_wijayapay_request(string $endpoint, array $body, ?string $signa
 }
 
 function payment_normalize_method(array $method): array {
+    $feeAmount = $method['fee_amount'] ?? null;
+    $feePercent = $method['fee_percent'] ?? null;
     return [
         'code' => (string) ($method['code'] ?? ''),
         'name' => (string) ($method['name'] ?? $method['code'] ?? ''),
-        'feeAmount' => ($method['fee_amount'] !== null && $method['fee_amount'] !== '') ? (int) $method['fee_amount'] : 0,
-        'feePercent' => $method['fee_percent'] !== null ? (string) $method['fee_percent'] : '',
+        'feeAmount' => ($feeAmount !== null && $feeAmount !== '') ? (int) $feeAmount : 0,
+        'feePercent' => $feePercent !== null ? (string) $feePercent : '',
         'typeFee' => (string) ($method['type_fee'] ?? ''),
         'minTrx' => (int) ($method['min_trx'] ?? 0),
         'maxTrx' => (int) ($method['max_trx'] ?? 0),

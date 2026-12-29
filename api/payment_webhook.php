@@ -7,6 +7,9 @@ require __DIR__ . '/payments_lib.php';
 require_method('POST');
 
 function payment_webhook_respond(int $status, array $body): void {
+    if (ob_get_level() > 0) {
+        ob_clean();
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode($body);

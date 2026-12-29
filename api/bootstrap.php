@@ -8,6 +8,9 @@ if (PHP_SAPI !== 'cli' && isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVE
 
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
+if (PHP_SAPI !== 'cli' && ob_get_level() === 0) {
+    ob_start();
+}
 
 function app_config(): array {
     static $config = null;
@@ -18,6 +21,9 @@ function app_config(): array {
 }
 
 function json_response(array $data, int $status = 200): void {
+    if (ob_get_level() > 0) {
+        ob_clean();
+    }
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');

@@ -51,25 +51,43 @@
     }).then(function (response) {
       return response.text().then(function (text) {
         var data = {};
-        var validJson = true;
-        if (text) {
+        var validJson = false;
+        var trimmed = String(text || '').trim();
+        if (trimmed !== '' && trimmed.charAt(0) !== '<') {
           try {
-            data = JSON.parse(text);
+            data = JSON.parse(trimmed);
+            validJson = true;
           } catch (e) {
-            validJson = false;
-            data = { ok: false, error: 'Respons server tidak valid.' };
+            var start = trimmed.indexOf('{');
+            var end = trimmed.lastIndexOf('}');
+            if (start !== -1 && end > start) {
+              try {
+                data = JSON.parse(trimmed.slice(start, end + 1));
+                validJson = true;
+              } catch (e2) {}
+            }
           }
         }
-        if (!response.ok || data.ok === false) {
-          var message = data.error || ('Permintaan gagal (' + response.status + ').');
-          if (response.status === 405 && (!data.error || !validJson)) {
+        if (!response.ok || data.ok === false || !validJson) {
+          var message = '';
+          if (validJson && data && data.error) {
+            message = String(data.error);
+          } else if (response.status === 405 && (!validJson || !data.error)) {
             message = 'Permintaan gagal (405). Pastikan aplikasi dibuka lewat server PHP XAMPP (http://localhost/bisnisasisten/).';
-          } else if (!validJson || (!response.ok && !data.error)) {
-            message = 'Permintaan gagal (' + response.status + '). Server tidak mengembalikan respons API.';
+          } else if (!validJson) {
+            if (trimmed.toLowerCase().indexOf('<?php') !== -1) {
+              message = 'Respons bukan API (HTTP ' + response.status + '): server mengirim kode PHP, bukan JSON. Buka aplikasi lewat Apache/XAMPP di http://localhost/bisnisasisten/, jangan lewat Live Server/static/file://, lalu hard refresh.';
+            } else if (trimmed.charAt(0) === '<') {
+              message = 'Respons bukan API (HTTP ' + response.status + '): server mengirim halaman HTML, bukan JSON. Buka aplikasi lewat Apache/XAMPP di http://localhost/bisnisasisten/ (bukan hosting statis/Live Server), lalu hard refresh.';
+            } else {
+              message = 'Respons server tidak valid (HTTP ' + response.status + '). Server tidak mengembalikan JSON API. Pastikan aplikasi dibuka lewat Apache/XAMPP di http://localhost/bisnisasisten/.';
+            }
+          } else {
+            message = 'Permintaan gagal (' + response.status + ').';
           }
           var apiError = new Error(message);
           apiError.status = response.status;
-          apiError.code = data.code || '';
+          apiError.code = (data && data.code) ? data.code : (!validJson ? 'invalid_api_response' : '');
           throw apiError;
         }
         return data;
