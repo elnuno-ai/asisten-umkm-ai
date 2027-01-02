@@ -827,7 +827,7 @@
         <section x-show="activeSection === 'payments'" x-transition.opacity class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl font-extrabold text-slate-900">Pembayaran WijayaPay</h2>
+              <h2 class="text-xl font-extrabold text-slate-900">Pembayaran Online</h2>
               <p class="text-xs text-slate-500 mt-0.5">Pantau tagihan, status pembayaran, dan aktivasi Premium otomatis.</p>
             </div>
             <a :href="exportUrl('payments')" target="_blank" rel="noopener" class="min-h-[44px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition inline-flex items-center gap-2">
@@ -837,8 +837,8 @@
 
           <div class="rounded-2xl p-4 border text-xs font-medium"
                :class="paymentsState.stats.configured ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'">
-            <span x-show="paymentsState.stats.configured">Gateway WijayaPay terkonfigurasi (mode <span class="font-bold" x-text="paymentsState.stats.environment"></span>). Webhook otomatis mengaktifkan Premium saat status paid.</span>
-            <span x-show="!paymentsState.stats.configured">Kredensial WijayaPay belum diatur. Isi code_merchant dan api_key di api/config.php (atau env WIJAYAPAY_CODE_MERCHANT / WIJAYAPAY_API_KEY).</span>
+            <span x-show="paymentsState.stats.configured">Gateway <strong x-text="paymentsState.stats.providerLabel || 'pembayaran'"></strong> terkonfigurasi (mode <span class="font-bold" x-text="paymentsState.stats.environment"></span>). Webhook otomatis mengaktifkan Premium saat status paid.</span>
+            <span x-show="!paymentsState.stats.configured" x-text="paymentsState.stats.configMessage || 'Kredensial gateway pembayaran belum diatur di api/config.local.php.'"></span>
           </div>
 
           <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
@@ -1356,12 +1356,13 @@
                   <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><p class="text-[10px] font-bold uppercase text-slate-500">Dibayar</p><p class="text-slate-800 mt-1" x-text="formatDateTime(paymentDetail.transaction.paidAt)"></p></div>
                 </div>
 
-                <div x-show="paymentDetail.transaction.qrImage || paymentDetail.transaction.qrString || paymentDetail.transaction.nomorVa || paymentDetail.transaction.nomorPembayaran || paymentDetail.transaction.tutorial" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
+                <div x-show="paymentDetail.transaction.qrImage || paymentDetail.transaction.qrString || paymentDetail.transaction.nomorVa || paymentDetail.transaction.nomorPembayaran || paymentDetail.transaction.paymentUrl || paymentDetail.transaction.tutorial" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-2 text-xs">
                   <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Data Pembayaran Gateway</p>
                   <img x-show="paymentDetail.transaction.qrImage" :src="paymentDetail.transaction.qrImage" alt="QR pembayaran" class="w-40 h-40 object-contain bg-white border border-slate-200 rounded-lg p-2">
                   <p x-show="paymentDetail.transaction.nomorVa" class="font-mono font-bold text-slate-900" x-text="'Nomor VA: ' + paymentDetail.transaction.nomorVa"></p>
                   <p x-show="paymentDetail.transaction.nomorPembayaran" class="font-mono font-bold text-slate-900" x-text="'Kode Pembayaran: ' + paymentDetail.transaction.nomorPembayaran"></p>
                   <p x-show="paymentDetail.transaction.qrString" class="font-mono text-[10px] text-slate-600 break-all" x-text="paymentDetail.transaction.qrString"></p>
+                  <p x-show="paymentDetail.transaction.paymentUrl" class="text-[10px] text-indigo-700 break-all" x-text="'URL Pembayaran: ' + paymentDetail.transaction.paymentUrl"></p>
                   <p x-show="paymentDetail.transaction.expiredLabel" class="text-[10px] text-amber-700" x-text="'Kedaluwarsa: ' + paymentDetail.transaction.expiredLabel"></p>
                   <p x-show="paymentDetail.transaction.tutorial" class="text-[11px] text-slate-600 whitespace-pre-line" x-text="paymentDetail.transaction.tutorial"></p>
                 </div>

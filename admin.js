@@ -138,7 +138,7 @@
         items: [],
         pagination: emptyPagination(20),
         filters: { q: '', status: '' },
-        stats: { total: 0, pending: 0, paid: 0, expired: 0, revenue: 0, fees: 0, configured: false, environment: 'sandbox' },
+        stats: { total: 0, pending: 0, paid: 0, expired: 0, revenue: 0, fees: 0, configured: false, provider: 'lynk', providerLabel: 'Lynk.id', environment: 'production', configMessage: '' },
         loading: false
       },
       paymentDetail: null,

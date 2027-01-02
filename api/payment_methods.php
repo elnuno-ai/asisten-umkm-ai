@@ -11,14 +11,18 @@ $cfg = payment_config();
 $configured = payment_is_configured();
 $methods = [];
 $error = '';
+$requiresPhone = false;
 if (!$configured) {
     $error = payment_missing_config_message();
 } else {
     try {
         $methods = payment_get_methods();
+        $requiresPhone = payment_requires_phone();
         if (!$methods) {
-            $error = 'Belum ada metode pembayaran aktif di akun WijayaPay.';
+            $error = 'Belum ada metode pembayaran aktif di akun ' . payment_provider_label() . '.';
         }
+    } catch (DomainException $e) {
+        $error = $e->getMessage();
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
@@ -26,10 +30,12 @@ if (!$configured) {
 
 json_response([
     'ok' => true,
-    'provider' => (string) ($cfg['provider'] ?? 'wijayapay'),
-    'environment' => (string) ($cfg['environment'] ?? 'sandbox'),
+    'provider' => payment_provider(),
+    'providerLabel' => payment_provider_label(),
+    'environment' => (string) ($cfg['environment'] ?? 'production'),
     'configured' => $configured,
     'premiumPrice' => payment_premium_price(),
+    'requiresPhone' => $requiresPhone,
     'methods' => $methods,
     'error' => $error,
 ]);

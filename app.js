@@ -315,13 +315,18 @@
         copiedAffiliate: false,
         affiliateStats: { clicks: 0, signups: 0, premiumReferrals: 0, commission: 0 },
         paymentConfigured: false,
-        paymentEnvironment: 'sandbox',
+        paymentProvider: 'lynk',
+        paymentProviderLabel: 'Lynk.id',
+        paymentEnvironment: 'production',
         paymentMethods: [],
         paymentMethodsLoading: false,
         paymentMethodsError: '',
+        paymentPhoneRequired: false,
+        paymentPhone: '',
         selectedPaymentMethod: '',
         premiumPrice: 59000,
         activePayment: null,
+        paymentQrDataUrl: '',
         paymentLoading: false,
         paymentError: '',
         paymentNotice: '',
@@ -744,8 +749,11 @@
           this.paymentMethods = [];
           this.paymentMethodsError = '';
           this.paymentMethodsLoading = false;
+          this.paymentPhoneRequired = false;
+          this.paymentPhone = '';
           this.selectedPaymentMethod = '';
           this.activePayment = null;
+          this.paymentQrDataUrl = '';
           this.paymentLoading = false;
           this.paymentError = '';
           this.paymentNotice = '';
@@ -1586,6 +1594,7 @@
         ensurePaymentReady() {
           if (!this.memberUser || !this.isEmailVerified() || this.isPremium) return;
           if (this.activePayment && this.activePayment.status === 'pending') {
+            this.preparePaymentQr();
             this.startPaymentPolling();
             return;
           }
@@ -1602,12 +1611,15 @@
           try {
             const data = await window.AuthConfig.fetchPaymentMethods();
             this.paymentConfigured = !!data.configured;
-            this.paymentEnvironment = data.environment || 'sandbox';
+            this.paymentProvider = data.provider || 'lynk';
+            this.paymentProviderLabel = data.providerLabel || (this.paymentProvider === 'lynk' ? 'Lynk.id' : 'WijayaPay');
+            this.paymentEnvironment = data.environment || 'production';
             this.premiumPrice = Number(data.premiumPrice) || 59000;
             this.paymentMethods = Array.isArray(data.methods) ? data.methods : [];
             this.paymentMethodsError = data.error || '';
+            this.paymentPhoneRequired = !!data.requiresPhone;
             if (!this.selectedPaymentMethod || !this.paymentMethods.some(item => item.code === this.selectedPaymentMethod)) {
-              const preferred = this.paymentMethods.find(item => String(item.code).toUpperCase() === 'QRIS') || this.paymentMethods[0];
+              const preferred = this.paymentMethods.find(item => this.isQrisPaymentMethod(item)) || this.paymentMethods[0];
               this.selectedPaymentMethod = preferred ? preferred.code : '';
             }
           } catch (err) {
@@ -1615,6 +1627,14 @@
           } finally {
             this.paymentMethodsLoading = false;
           }
+        },
+
+        isQrisPaymentMethod(method) {
+          if (!method) return false;
+          const flow = String(method.paymentFlow || '').toLowerCase();
+          const name = String(method.name || '');
+          const code = String(method.code || '').toUpperCase();
+          return flow === 'qr' || /qris/i.test(name) || code === 'SP';
         },
 
         selectedPaymentMethodInfo() {
@@ -1634,6 +1654,7 @@
         resetPaymentCheckout() {
           this.stopPaymentPolling();
           this.activePayment = null;
+          this.paymentQrDataUrl = '';
           this.paymentError = '';
           this.paymentNotice = '';
           this.paymentWarning = '';
@@ -1668,11 +1689,17 @@
             this.paymentError = this.paymentMethodsError || 'Pembayaran online belum dikonfigurasi.';
             return;
           }
+          const phone = String(this.paymentPhone || '').trim();
+          if (this.paymentPhoneRequired && phone === '') {
+            this.paymentError = 'Nomor WhatsApp/telepon wajib diisi untuk metode ini.';
+            return;
+          }
           this.paymentLoading = true;
           try {
-            const data = await window.AuthConfig.createPayment(this.selectedPaymentMethod);
+            const data = await window.AuthConfig.createPayment(this.selectedPaymentMethod, phone);
             this.activePayment = data.transaction;
             this.paymentSuccess = false;
+            this.preparePaymentQr();
             if (this.activePayment && this.activePayment.status === 'pending') {
               this.startPaymentPolling();
             }
@@ -1698,6 +1725,7 @@
             const data = await window.AuthConfig.checkPaymentStatus(this.activePayment.refId);
             if (data.transaction) {
               this.activePayment = data.transaction;
+              this.preparePaymentQr();
               if (data.warning && manual) this.paymentWarning = data.warning;
               if (this.activePayment.status === 'paid') {
                 await this.handlePaymentPaid();
@@ -1726,7 +1754,26 @@
               }
             } catch (err) {}
           }
-          this.trackEvent('premium_unlocked', { source: 'wijayapay' });
+          this.trackEvent('premium_unlocked', { source: this.paymentProvider || 'payment' });
+        },
+
+        preparePaymentQr() {
+          this.paymentQrDataUrl = '';
+          const payment = this.activePayment;
+          if (!payment || payment.status !== 'pending' || payment.qrImage || !payment.qrString) return;
+          const generator = window.qrcode;
+          if (typeof generator !== 'function') return;
+          try {
+            const qr = generator(0, 'M');
+            qr.addData(String(payment.qrString));
+            qr.make();
+            const dataUrl = qr.createDataURL(5, 2);
+            if (this.activePayment && this.activePayment.refId === payment.refId) {
+              this.paymentQrDataUrl = dataUrl;
+            }
+          } catch (err) {
+            this.paymentQrDataUrl = '';
+          }
         },
 
         startPaymentPolling() {

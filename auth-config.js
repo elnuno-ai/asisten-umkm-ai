@@ -295,8 +295,10 @@
     return apiRequest('payment_methods.php');
   }
 
-  function createPayment(method) {
-    return apiRequest('payment_create.php', { method: 'POST', body: { method: method } });
+  function createPayment(method, phone) {
+    var body = { method: method };
+    if (phone) body.phone = phone;
+    return apiRequest('payment_create.php', { method: 'POST', body: body });
   }
 
   function checkPaymentStatus(refId) {

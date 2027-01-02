@@ -33,13 +33,19 @@ $config = [
         'log_file' => __DIR__ . '/mail.log',
     ],
     'payment' => [
-        'provider' => 'wijayapay',
-        'environment' => getenv('WIJAYAPAY_ENV') ?: 'sandbox',
+        'provider' => getenv('PAYMENT_PROVIDER') ?: 'lynk',
+        'environment' => getenv('PAYMENT_ENV') ?: getenv('WIJAYAPAY_ENV') ?: 'production',
         'base_url' => getenv('WIJAYAPAY_BASE_URL') ?: 'https://gateway.wijayapay.com/api',
         'code_merchant' => getenv('WIJAYAPAY_CODE_MERCHANT') ?: '',
         'api_key' => getenv('WIJAYAPAY_API_KEY') ?: '',
         'callback_url' => getenv('WIJAYAPAY_CALLBACK_URL') ?: '',
         'premium_price' => 59000,
+        'lynk' => [
+            'base_url' => getenv('LYNK_BASE_URL') ?: 'https://api.lynk.id',
+            'api_key' => getenv('LYNK_API_KEY') ?: '',
+            'merchant_key' => getenv('LYNK_MERCHANT_KEY') ?: '',
+            'block_id' => getenv('LYNK_BLOCK_ID') ?: '',
+        ],
     ],
     'ai' => [
         'max_per_hour' => 30,

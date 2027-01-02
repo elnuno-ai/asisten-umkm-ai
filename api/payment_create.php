@@ -20,10 +20,13 @@ $methodCode = trim((string) ($data['method'] ?? $data['code_payment'] ?? ''));
 if ($methodCode === '') {
     json_error('Pilih metode pembayaran terlebih dahulu.', 422);
 }
+$phone = trim((string) ($data['phone'] ?? ''));
 
 $price = payment_premium_price();
 try {
     $methods = payment_get_methods();
+} catch (DomainException $e) {
+    json_error($e->getMessage(), 422, ['code' => 'payment_config']);
 } catch (Throwable $e) {
     json_error($e->getMessage(), 502, ['code' => 'payment_gateway']);
 }
@@ -46,35 +49,11 @@ if (!empty($selected['maxTrx']) && $price > (int) $selected['maxTrx']) {
 
 $refId = 'INV-' . date('YmdHis') . '-' . strtoupper(bin2hex(random_bytes(3)));
 try {
-    $response = payment_wijayapay_create($refId, (string) $selected['code'], $price);
+    $checkout = payment_create_checkout($refId, $selected, $price, $user, $phone);
+} catch (DomainException $e) {
+    json_error($e->getMessage(), 422, ['code' => 'payment_config']);
 } catch (Throwable $e) {
     json_error($e->getMessage(), 502, ['code' => 'payment_gateway']);
-}
-
-$gatewayData = $response['data'];
-$totalBayar = (int) ($gatewayData['total_bayar'] ?? $price);
-$totalFee = (int) ($gatewayData['total_fee'] ?? 0);
-$methodName = (string) ($gatewayData['payment_name'] ?? $gatewayData['payment_method'] ?? $selected['name']);
-$trxReference = (string) ($gatewayData['trx_reference'] ?? '');
-$expiredRaw = trim((string) ($gatewayData['expired'] ?? ''));
-$expiresAt = null;
-if ($expiredRaw !== '') {
-    $dt = DateTime::createFromFormat('Y-m-d H:i:s', $expiredRaw, new DateTimeZone('Asia/Jakarta'));
-    if ($dt) {
-        $dt->setTimezone(new DateTimeZone(date_default_timezone_get()));
-        $expiresAt = $dt->format('Y-m-d H:i:s');
-    }
-}
-$payload = [];
-$allowedPayloadKeys = [
-    'payment_name', 'payment_method', 'total_bayar', 'total_fee', 'total_diterima',
-    'ref_id', 'trx_reference', 'expired', 'tutorial_pembayaran', 'callback_url',
-    'qr_image', 'qr_string', 'nomor_va', 'nomor_pembayaran',
-];
-foreach ($allowedPayloadKeys as $key) {
-    if (array_key_exists($key, $gatewayData)) {
-        $payload[$key] = $gatewayData[$key];
-    }
 }
 
 $pdo = db();
@@ -85,17 +64,17 @@ $insert = $pdo->prepare(
 );
 $insert->execute([
     (int) $user['id'],
-    (string) ($cfg['provider'] ?? 'wijayapay'),
+    payment_provider(),
     $refId,
     (string) $selected['code'],
-    limit_text($methodName, 120),
+    limit_text((string) $checkout['method_name'], 120),
     $price,
-    $totalBayar,
-    $totalFee,
-    limit_text($trxReference, 120),
-    json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-    $expiresAt,
-    json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    (int) $checkout['total_bayar'],
+    (int) $checkout['total_fee'],
+    limit_text((string) $checkout['trx_reference'], 120),
+    json_encode($checkout['payment_payload'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+    $checkout['expires_at'],
+    json_encode($checkout['raw_response'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
 ]);
 
 $fetch = $pdo->prepare(

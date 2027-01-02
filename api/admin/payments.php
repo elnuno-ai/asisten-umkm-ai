@@ -66,7 +66,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
         'revenue' => (int) $pdo->query("SELECT COALESCE(SUM(total_bayar), 0) FROM payment_transactions WHERE status = 'paid'")->fetchColumn(),
         'fees' => (int) $pdo->query("SELECT COALESCE(SUM(total_fee), 0) FROM payment_transactions WHERE status = 'paid'")->fetchColumn(),
         'configured' => payment_is_configured(),
-        'environment' => (string) (payment_config()['environment'] ?? 'sandbox'),
+        'provider' => payment_provider(),
+        'providerLabel' => payment_provider_label(),
+        'environment' => (string) (payment_config()['environment'] ?? 'production'),
+        'configMessage' => payment_missing_config_message(),
     ];
 
     admin_paginated_response($items, $total, $pagination['page'], $pagination['perPage'], ['stats' => $stats]);
@@ -93,13 +96,8 @@ if (!$row) {
 }
 
 try {
-    $response = payment_wijayapay_status((string) $row['ref_id']);
-    $gatewayStatus = strtolower(trim((string) ($response['status_pembayaran'] ?? $response['status'] ?? '')));
-    $gatewayData = is_array($response['data'] ?? null) ? $response['data'] : [];
-    if ($gatewayStatus === '') {
-        json_error('Status pembayaran tidak ditemukan pada respons gateway.', 502);
-    }
-    payment_apply_status((string) $row['ref_id'], $gatewayStatus, $gatewayData, null, false);
+    $result = payment_refresh_transaction($row);
+    payment_apply_status((string) $row['ref_id'], (string) $result['status'], is_array($result['data'] ?? null) ? $result['data'] : [], null, false);
 } catch (DomainException $e) {
     json_error($e->getMessage(), 422);
 } catch (Throwable $e) {

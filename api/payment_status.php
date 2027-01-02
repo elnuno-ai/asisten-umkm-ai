@@ -29,11 +29,9 @@ if ($refresh && $row['status'] === 'pending') {
     $lastChecked = !empty($row['last_checked_at']) ? strtotime((string) $row['last_checked_at']) : 0;
     if (!$lastChecked || time() - $lastChecked >= 5) {
         try {
-            $response = payment_wijayapay_status($refId);
-            $gatewayStatus = strtolower(trim((string) ($response['status_pembayaran'] ?? $response['status'] ?? '')));
-            $gatewayData = is_array($response['data'] ?? null) ? $response['data'] : [];
-            if ($gatewayStatus !== '') {
-                payment_apply_status($refId, $gatewayStatus, $gatewayData, null, false);
+            $result = payment_refresh_transaction($row);
+            if (($result['status'] ?? '') !== '') {
+                payment_apply_status($refId, (string) $result['status'], is_array($result['data'] ?? null) ? $result['data'] : [], null, false);
             } else {
                 $warning = 'Status pembayaran belum tersedia dari gateway.';
             }
